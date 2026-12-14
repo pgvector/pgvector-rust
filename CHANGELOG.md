@@ -1,3 +1,7 @@
+## 0.5.0 (unreleased)
+
+- Improved validation for `SparseVector`
+
 ## 0.4.2 (2026-05-22)
 
 - Added support for SQLx 0.9

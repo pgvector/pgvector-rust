@@ -39,17 +39,30 @@ impl SparseVector {
     pub fn from_map<'a, I: IntoIterator<Item = (&'a i32, &'a f32)>>(
         map: I,
         dim: i32,
-    ) -> SparseVector {
+    ) -> Result<SparseVector, Box<dyn std::error::Error + Sync + Send>> {
         let mut elements: Vec<(&i32, &f32)> = map.into_iter().filter(|v| *v.1 != 0.0).collect();
         elements.sort_by_key(|v| *v.0);
-        let indices: Vec<i32> = elements.iter().map(|v| *v.0).collect();
-        let values: Vec<f32> = elements.iter().map(|v| *v.1).collect();
 
-        SparseVector {
+        let mut indices = Vec::new();
+        let mut values = Vec::new();
+        for (i, (index, value)) in elements.into_iter().enumerate() {
+            if i > 0 && *index == indices[i - 1] {
+                return Err("duplicate index".into());
+            }
+
+            if *value != 0.0 {
+                indices.push(*index);
+                values.push(*value);
+            }
+        }
+
+        Self::validate(dim, &indices, &values, false)?;
+
+        Ok(SparseVector {
             dim,
             indices,
             values,
-        }
+        })
     }
 
     /// Returns the number of dimensions.
@@ -105,11 +118,48 @@ impl SparseVector {
             values.push(f32::from_be_bytes(v.try_into()?));
         }
 
+        Self::validate(dim, &indices, &values, true)?;
+
         Ok(SparseVector {
             dim,
             indices,
             values,
         })
+    }
+
+    fn validate(
+        dim: i32,
+        indices: &[i32],
+        values: &[f32],
+        all: bool,
+    ) -> Result<(), Box<dyn std::error::Error + Sync + Send>> {
+        if dim < 0 {
+            return Err("negative dimensions".into());
+        }
+
+        for i in indices {
+            if *i < 0 || *i >= dim {
+                return Err("index out of bounds".into());
+            }
+        }
+
+        if all {
+            for ii in indices.windows(2) {
+                if ii[0] >= ii[1] {
+                    if ii[0] == ii[1] {
+                        return Err("duplicate index".into());
+                    } else {
+                        return Err("index out of order".into());
+                    }
+                }
+            }
+
+            if values.contains(&0.0) {
+                return Err("zero value".into());
+            }
+        }
+
+        Ok(())
     }
 }
 
@@ -130,7 +180,7 @@ mod tests {
     #[test]
     fn test_from_hash_map() {
         let map = HashMap::from([(0, 1.0), (2, 2.0), (4, 3.0)]);
-        let vec = SparseVector::from_map(&map, 6);
+        let vec = SparseVector::from_map(&map, 6).unwrap();
         assert_eq!(vec![1.0, 0.0, 2.0, 0.0, 3.0, 0.0], vec.to_vec());
         assert_eq!(6, vec.dimensions());
         assert_eq!(&[0, 2, 4], vec.indices());
@@ -140,7 +190,7 @@ mod tests {
     #[test]
     fn test_from_btree_map() {
         let map = BTreeMap::from([(0, 1.0), (2, 2.0), (4, 3.0)]);
-        let vec = SparseVector::from_map(&map, 6);
+        let vec = SparseVector::from_map(&map, 6).unwrap();
         assert_eq!(vec![1.0, 0.0, 2.0, 0.0, 3.0, 0.0], vec.to_vec());
         assert_eq!(6, vec.dimensions());
         assert_eq!(&[0, 2, 4], vec.indices());
@@ -151,7 +201,7 @@ mod tests {
     fn test_from_vec_map() {
         let vec = vec![(0, 1.0), (2, 2.0), (4, 3.0)];
         let map = vec.iter().map(|v| (&v.0, &v.1));
-        let vec = SparseVector::from_map(map, 6);
+        let vec = SparseVector::from_map(map, 6).unwrap();
         assert_eq!(vec![1.0, 0.0, 2.0, 0.0, 3.0, 0.0], vec.to_vec());
         assert_eq!(6, vec.dimensions());
         assert_eq!(&[0, 2, 4], vec.indices());
