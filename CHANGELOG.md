@@ -1,6 +1,7 @@
 ## 0.5.0 (unreleased)
 
 - Improved validation for `SparseVector`
+- Changed `from_map` function to return `Result`
 
 ## 0.4.2 (2026-05-22)
 
