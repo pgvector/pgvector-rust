@@ -37,8 +37,8 @@ impl PgHasArrayType for Bit {
 #[cfg(test)]
 mod tests {
     use crate::Bit;
-    use sqlx::postgres::PgPoolOptions;
     use sqlx::Row;
+    use sqlx::postgres::PgPoolOptions;
 
     #[tokio::test]
     async fn it_works() -> Result<(), sqlx::Error> {

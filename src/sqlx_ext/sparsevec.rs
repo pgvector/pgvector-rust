@@ -48,8 +48,8 @@ impl PgHasArrayType for SparseVector {
 #[cfg(test)]
 mod tests {
     use crate::SparseVector;
-    use sqlx::postgres::PgPoolOptions;
     use sqlx::Row;
+    use sqlx::postgres::PgPoolOptions;
 
     #[tokio::test]
     async fn it_works() -> Result<(), sqlx::Error> {
@@ -95,10 +95,12 @@ mod tests {
             .execute(&pool)
             .await;
         assert!(empty_res.is_err());
-        assert!(empty_res
-            .unwrap_err()
-            .to_string()
-            .contains("sparsevec must have at least 1 dimension"));
+        assert!(
+            empty_res
+                .unwrap_err()
+                .to_string()
+                .contains("sparsevec must have at least 1 dimension")
+        );
 
         let null_row =
             sqlx::query("SELECT embedding FROM sqlx_sparse_items WHERE embedding IS NULL LIMIT 1")
