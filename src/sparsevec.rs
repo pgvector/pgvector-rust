@@ -42,6 +42,8 @@ impl SparseVector {
         map: I,
         dim: i32,
     ) -> Result<SparseVector, Error> {
+        Self::validate_dimensions(dim)?;
+
         let mut elements: Vec<(&i32, &f32)> = map.into_iter().collect();
         elements.sort_by_key(|v| *v.0);
 
@@ -49,6 +51,7 @@ impl SparseVector {
         let mut values = Vec::new();
         let mut prev_index = None;
         for (index, value) in elements {
+            Self::validate_index(*index, dim)?;
             if Some(*index) == prev_index {
                 return Err(Error::Argument("duplicate index"));
             }
@@ -60,8 +63,6 @@ impl SparseVector {
 
             prev_index = Some(*index);
         }
-
-        Self::validate(dim, &indices, &values, false)?;
 
         Ok(SparseVector {
             dim,
@@ -133,14 +134,10 @@ impl SparseVector {
     }
 
     fn validate(dim: i32, indices: &[i32], values: &[f32], all: bool) -> Result<(), Error> {
-        if dim < 0 {
-            return Err(Error::Argument("negative dimensions"));
-        }
+        Self::validate_dimensions(dim)?;
 
         for i in indices {
-            if *i < 0 || *i >= dim {
-                return Err(Error::Argument("index out of bounds"));
-            }
+            Self::validate_index(*i, dim)?;
         }
 
         if all {
@@ -159,6 +156,20 @@ impl SparseVector {
             }
         }
 
+        Ok(())
+    }
+
+    fn validate_dimensions(dim: i32) -> Result<(), Error> {
+        if dim < 0 {
+            return Err(Error::Argument("negative dimensions"));
+        }
+        Ok(())
+    }
+
+    fn validate_index(index: i32, dim: i32) -> Result<(), Error> {
+        if index < 0 || index >= dim {
+            return Err(Error::Argument("index out of bounds"));
+        }
         Ok(())
     }
 }
@@ -213,6 +224,14 @@ mod tests {
         assert_eq!(
             Err(Error::Argument("index out of bounds")),
             SparseVector::from_map([(&-1, &1.0)], 1)
+        );
+    }
+
+    #[test]
+    fn test_from_map_negative_index_zero() {
+        assert_eq!(
+            Err(Error::Argument("index out of bounds")),
+            SparseVector::from_map([(&-1, &0.0)], 1)
         );
     }
 
