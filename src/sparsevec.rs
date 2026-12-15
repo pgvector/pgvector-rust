@@ -165,7 +165,7 @@ impl SparseVector {
 
 #[cfg(test)]
 mod tests {
-    use crate::SparseVector;
+    use crate::{Error, SparseVector};
     use std::collections::{BTreeMap, HashMap};
 
     #[test]
@@ -206,6 +206,30 @@ mod tests {
         assert_eq!(6, vec.dimensions());
         assert_eq!(&[0, 2, 4], vec.indices());
         assert_eq!(&[1.0, 2.0, 3.0], vec.values());
+    }
+
+    #[test]
+    fn test_from_map_negative_index() {
+        assert_eq!(
+            Err(Error::Argument("index out of bounds")),
+            SparseVector::from_map([(&-1, &1.0)], 1)
+        );
+    }
+
+    #[test]
+    fn test_from_map_higher_index() {
+        assert_eq!(
+            Err(Error::Argument("index out of bounds")),
+            SparseVector::from_map([(&1, &1.0)], 1)
+        );
+    }
+
+    #[test]
+    fn test_from_map_negative_dimensions() {
+        assert_eq!(
+            Err(Error::Argument("negative dimensions")),
+            SparseVector::from_map([], -1)
+        );
     }
 
     #[test]

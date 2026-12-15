@@ -6,6 +6,7 @@ mod sparsevec;
 mod vector;
 
 pub use bit::Bit;
+pub use error::Error;
 pub use sparsevec::SparseVector;
 pub use vector::Vector;
 
