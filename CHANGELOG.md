@@ -2,6 +2,7 @@
 
 - Improved validation for `SparseVector`
 - Changed `from_map` function to return `Result`
+- Updated Rust edition to 2024
 
 ## 0.4.2 (2026-05-22)
 
