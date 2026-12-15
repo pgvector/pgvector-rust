@@ -233,6 +233,14 @@ mod tests {
     }
 
     #[test]
+    fn test_from_map_duplicate_index() {
+        assert_eq!(
+            Err(Error::Argument("duplicate index")),
+            SparseVector::from_map([(&0, &1.0), (&0, &2.0)], 1)
+        );
+    }
+
+    #[test]
     fn test_from_sql() {
         let mut buf = Vec::new();
         buf.extend(6_i32.to_be_bytes());
