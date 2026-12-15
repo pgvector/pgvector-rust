@@ -1,3 +1,5 @@
+use crate::error::Error;
+
 #[cfg(feature = "diesel")]
 use crate::diesel_ext::sparsevec::SparseVectorType;
 
@@ -39,7 +41,7 @@ impl SparseVector {
     pub fn from_map<'a, I: IntoIterator<Item = (&'a i32, &'a f32)>>(
         map: I,
         dim: i32,
-    ) -> Result<SparseVector, Box<dyn std::error::Error + Sync + Send>> {
+    ) -> Result<SparseVector, Error> {
         let mut elements: Vec<(&i32, &f32)> = map.into_iter().filter(|v| *v.1 != 0.0).collect();
         elements.sort_by_key(|v| *v.0);
 
@@ -47,7 +49,7 @@ impl SparseVector {
         let mut values = Vec::new();
         for (i, (index, value)) in elements.into_iter().enumerate() {
             if i > 0 && *index == indices[i - 1] {
-                return Err("duplicate index".into());
+                return Err(Error::Argument("duplicate index"));
             }
 
             if *value != 0.0 {
@@ -127,19 +129,14 @@ impl SparseVector {
         })
     }
 
-    fn validate(
-        dim: i32,
-        indices: &[i32],
-        values: &[f32],
-        all: bool,
-    ) -> Result<(), Box<dyn std::error::Error + Sync + Send>> {
+    fn validate(dim: i32, indices: &[i32], values: &[f32], all: bool) -> Result<(), Error> {
         if dim < 0 {
-            return Err("negative dimensions".into());
+            return Err(Error::Argument("negative dimensions"));
         }
 
         for i in indices {
             if *i < 0 || *i >= dim {
-                return Err("index out of bounds".into());
+                return Err(Error::Argument("index out of bounds"));
             }
         }
 
@@ -147,15 +144,15 @@ impl SparseVector {
             for ii in indices.windows(2) {
                 if ii[0] >= ii[1] {
                     if ii[0] == ii[1] {
-                        return Err("duplicate index".into());
+                        return Err(Error::Argument("duplicate index"));
                     } else {
-                        return Err("index out of order".into());
+                        return Err(Error::Argument("index out of order"));
                     }
                 }
             }
 
             if values.contains(&0.0) {
-                return Err("zero value".into());
+                return Err(Error::Argument("zero value"));
             }
         }
 
