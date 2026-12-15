@@ -236,7 +236,7 @@ mod tests {
     fn test_from_map_duplicate_index() {
         assert_eq!(
             Err(Error::Argument("duplicate index")),
-            SparseVector::from_map([(&0, &1.0), (&0, &2.0)], 1)
+            SparseVector::from_map([(&0, &0.0), (&0, &0.0)], 1)
         );
     }
 
