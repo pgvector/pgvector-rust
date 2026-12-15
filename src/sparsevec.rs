@@ -42,7 +42,7 @@ impl SparseVector {
         map: I,
         dim: i32,
     ) -> Result<SparseVector, Error> {
-        let mut elements: Vec<(&i32, &f32)> = map.into_iter().filter(|v| *v.1 != 0.0).collect();
+        let mut elements: Vec<(&i32, &f32)> = map.into_iter().collect();
         elements.sort_by_key(|v| *v.0);
 
         let mut indices = Vec::new();
