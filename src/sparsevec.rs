@@ -267,6 +267,30 @@ mod tests {
     }
 
     #[test]
+    fn test_from_sql_negative_dimensions() {
+        let mut buf = Vec::new();
+        buf.extend((-1_i32).to_be_bytes());
+        buf.extend(0_i32.to_be_bytes());
+        buf.extend(0_i32.to_be_bytes());
+        assert_eq!(
+            "negative dimensions",
+            SparseVector::from_sql(&buf).unwrap_err().to_string()
+        );
+    }
+
+    #[test]
+    fn test_from_sql_negative_nnz() {
+        let mut buf = Vec::new();
+        buf.extend(0_i32.to_be_bytes());
+        buf.extend((-1_i32).to_be_bytes());
+        buf.extend(0_i32.to_be_bytes());
+        assert_eq!(
+            "number too small to fit in target type",
+            SparseVector::from_sql(&buf).unwrap_err().to_string()
+        );
+    }
+
+    #[test]
     fn test_from_sql_non_zero_unused() {
         let mut buf = Vec::new();
         buf.extend(0_i32.to_be_bytes());
@@ -274,6 +298,52 @@ mod tests {
         buf.extend(1_i32.to_be_bytes());
         assert_eq!(
             "expected unused to be 0",
+            SparseVector::from_sql(&buf).unwrap_err().to_string()
+        );
+    }
+
+    #[test]
+    fn test_from_sql_out_of_order_index() {
+        let mut buf = Vec::new();
+        buf.extend(2_i32.to_be_bytes());
+        buf.extend(2_i32.to_be_bytes());
+        buf.extend(0_i32.to_be_bytes());
+        buf.extend(1_i32.to_be_bytes());
+        buf.extend(0_i32.to_be_bytes());
+        buf.extend(1.0_f32.to_be_bytes());
+        buf.extend(1.0_f32.to_be_bytes());
+        assert_eq!(
+            "index out of order",
+            SparseVector::from_sql(&buf).unwrap_err().to_string()
+        );
+    }
+
+    #[test]
+    fn test_from_sql_duplicate_index() {
+        let mut buf = Vec::new();
+        buf.extend(2_i32.to_be_bytes());
+        buf.extend(2_i32.to_be_bytes());
+        buf.extend(0_i32.to_be_bytes());
+        buf.extend(0_i32.to_be_bytes());
+        buf.extend(0_i32.to_be_bytes());
+        buf.extend(1.0_f32.to_be_bytes());
+        buf.extend(2.0_f32.to_be_bytes());
+        assert_eq!(
+            "duplicate index",
+            SparseVector::from_sql(&buf).unwrap_err().to_string()
+        );
+    }
+
+    #[test]
+    fn test_from_sql_zero_value() {
+        let mut buf = Vec::new();
+        buf.extend(1_i32.to_be_bytes());
+        buf.extend(1_i32.to_be_bytes());
+        buf.extend(0_i32.to_be_bytes());
+        buf.extend(0_i32.to_be_bytes());
+        buf.extend(0.0_f32.to_be_bytes());
+        assert_eq!(
+            "zero value",
             SparseVector::from_sql(&buf).unwrap_err().to_string()
         );
     }
