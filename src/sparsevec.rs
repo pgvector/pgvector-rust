@@ -47,8 +47,9 @@ impl SparseVector {
 
         let mut indices = Vec::new();
         let mut values = Vec::new();
-        for (i, (index, value)) in elements.into_iter().enumerate() {
-            if i > 0 && *index == indices[i - 1] {
+        let mut prev_index = None;
+        for (index, value) in elements {
+            if Some(*index) == prev_index {
                 return Err(Error::Argument("duplicate index"));
             }
 
@@ -56,6 +57,8 @@ impl SparseVector {
                 indices.push(*index);
                 values.push(*value);
             }
+
+            prev_index = Some(*index);
         }
 
         Self::validate(dim, &indices, &values, false)?;
