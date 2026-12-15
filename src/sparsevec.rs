@@ -52,6 +52,7 @@ impl SparseVector {
         let mut prev_index = None;
         for (index, value) in elements {
             Self::validate_index(*index, dim)?;
+
             if Some(*index) == prev_index {
                 return Err(Error::Argument("duplicate index"));
             }
@@ -124,7 +125,7 @@ impl SparseVector {
             values.push(f32::from_be_bytes(v.try_into()?));
         }
 
-        Self::validate(dim, &indices, &values, true)?;
+        Self::validate(dim, &indices, &values)?;
 
         Ok(SparseVector {
             dim,
@@ -133,27 +134,25 @@ impl SparseVector {
         })
     }
 
-    fn validate(dim: i32, indices: &[i32], values: &[f32], all: bool) -> Result<(), Error> {
+    fn validate(dim: i32, indices: &[i32], values: &[f32]) -> Result<(), Error> {
         Self::validate_dimensions(dim)?;
 
         for i in indices {
             Self::validate_index(*i, dim)?;
         }
 
-        if all {
-            for ii in indices.windows(2) {
-                if ii[0] >= ii[1] {
-                    if ii[0] == ii[1] {
-                        return Err(Error::Argument("duplicate index"));
-                    } else {
-                        return Err(Error::Argument("index out of order"));
-                    }
+        for ii in indices.windows(2) {
+            if ii[0] >= ii[1] {
+                if ii[0] == ii[1] {
+                    return Err(Error::Argument("duplicate index"));
+                } else {
+                    return Err(Error::Argument("index out of order"));
                 }
             }
+        }
 
-            if values.contains(&0.0) {
-                return Err(Error::Argument("zero value"));
-            }
+        if values.contains(&0.0) {
+            return Err(Error::Argument("zero value"));
         }
 
         Ok(())
