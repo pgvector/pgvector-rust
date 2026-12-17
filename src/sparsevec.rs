@@ -42,7 +42,7 @@ impl SparseVector {
         map: I,
         dim: i32,
     ) -> Result<SparseVector, Error> {
-        Self::validate_dimensions(dim)?;
+        Self::validate_dim(dim)?;
 
         let mut elements: Vec<(&i32, &f32)> = map.into_iter().collect();
         elements.sort_by_key(|v| *v.0);
@@ -135,7 +135,7 @@ impl SparseVector {
     }
 
     fn validate(dim: i32, indices: &[i32], values: &[f32]) -> Result<(), Error> {
-        Self::validate_dimensions(dim)?;
+        Self::validate_dim(dim)?;
 
         for i in indices {
             Self::validate_index(*i, dim)?;
@@ -158,7 +158,7 @@ impl SparseVector {
         Ok(())
     }
 
-    fn validate_dimensions(dim: i32) -> Result<(), Error> {
+    fn validate_dim(dim: i32) -> Result<(), Error> {
         if dim < 0 {
             return Err(Error::Argument("negative dimensions"));
         }
