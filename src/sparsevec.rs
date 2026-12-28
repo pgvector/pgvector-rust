@@ -302,10 +302,8 @@ mod tests {
         buf.extend(0_i32.to_be_bytes());
         buf.extend((-1_i32).to_be_bytes());
         buf.extend(0_i32.to_be_bytes());
-        assert_eq!(
-            "number too small to fit in target type",
-            SparseVector::from_sql(&buf).unwrap_err().to_string()
-        );
+        let err = SparseVector::from_sql(&buf).unwrap_err();
+        assert!(err.is::<std::num::TryFromIntError>());
     }
 
     #[test]
