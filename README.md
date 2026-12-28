@@ -349,15 +349,19 @@ Create a sparse vector from a dense vector
 ```rust
 use pgvector::SparseVector;
 
-let vec = SparseVector::from_dense(vec![1.0, 0.0, 2.0, 0.0, 3.0, 0.0]);
+let vec = SparseVector::from_dense(&[1.0, 0.0, 2.0, 0.0, 3.0, 0.0]);
 ```
 
 Or a map of non-zero elements
 
 ```rust
+use std::collections::HashMap;
+
 let map = HashMap::from([(0, 1.0), (2, 2.0), (4, 3.0)]);
 let vec = SparseVector::from_map(&map, 6);
 ```
+
+On `master`, `from_map` returns a `Result`. Use `let vec = SparseVector::from_map(&map, 6)?;` to propagate validation errors.
 
 Note: Indices start at 0
 
