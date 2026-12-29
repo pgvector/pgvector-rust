@@ -30,7 +30,7 @@ impl Decode<'_, Postgres> for Bit {
 
 impl PgHasArrayType for Bit {
     fn array_type_info() -> PgTypeInfo {
-        PgTypeInfo::with_name("_bit")
+        PgTypeInfo::array_of("bit")
     }
 }
 

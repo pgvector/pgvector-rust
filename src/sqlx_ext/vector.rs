@@ -35,15 +35,35 @@ impl Decode<'_, Postgres> for Vector {
 
 impl PgHasArrayType for Vector {
     fn array_type_info() -> PgTypeInfo {
-        PgTypeInfo::with_name("_vector")
+        PgTypeInfo::array_of("vector")
     }
 }
 
 #[cfg(test)]
 mod tests {
     use crate::Vector;
-    use sqlx::Row;
     use sqlx::postgres::PgPoolOptions;
+    use sqlx::{Connection, PgConnection, Row};
+
+    #[tokio::test]
+    async fn array_type_name_shadowed() -> Result<(), sqlx::Error> {
+        let mut conn = PgConnection::connect("postgres://localhost/pgvector_rust_test").await?;
+        sqlx::query("CREATE EXTENSION IF NOT EXISTS vector")
+            .execute(&mut conn)
+            .await?;
+        sqlx::query("CREATE TEMP TABLE _vector (id int)")
+            .execute(&mut conn)
+            .await?;
+
+        let vecs = vec![Vector::from(vec![1.0, 2.0, 3.0])];
+        let result: Vec<Vector> = sqlx::query_scalar("SELECT $1::vector[]")
+            .bind(&vecs)
+            .fetch_one(&mut conn)
+            .await?;
+        assert_eq!(vecs, result);
+
+        Ok(())
+    }
 
     #[tokio::test]
     async fn it_works() -> Result<(), sqlx::Error> {
