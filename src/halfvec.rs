@@ -48,7 +48,7 @@ impl HalfVector {
             return Err("invalid length".into());
         }
 
-        let dim = u16::from_be_bytes(buf[0..2].try_into()?).into();
+        let dim = i16::from_be_bytes(buf[0..2].try_into()?).try_into()?;
         let unused = u16::from_be_bytes(buf[2..4].try_into()?);
         if unused != 0 {
             return Err("expected unused to be 0".into());
@@ -116,6 +116,13 @@ mod tests {
             HalfVector::from_f32_slice(&[1.0, 2.0, 3.0]),
             HalfVector::from_sql(&buf).unwrap()
         );
+    }
+
+    #[test]
+    fn test_from_sql_negative_dimensions() {
+        let mut buf = vec![0; 4 + 2 * 32768];
+        buf[..2].copy_from_slice(&i16::MIN.to_be_bytes());
+        assert!(HalfVector::from_sql(&buf).is_err());
     }
 
     #[test]

@@ -15,7 +15,7 @@ impl Type<Postgres> for HalfVector {
 impl Encode<'_, Postgres> for HalfVector {
     fn encode_by_ref(&self, buf: &mut PgArgumentBuffer) -> Result<IsNull, BoxDynError> {
         let dim = self.0.len();
-        buf.extend(&u16::try_from(dim)?.to_be_bytes());
+        buf.extend(&i16::try_from(dim)?.to_be_bytes());
         buf.extend(&0_u16.to_be_bytes());
 
         for v in &self.0 {
@@ -45,6 +45,14 @@ mod tests {
     use half::f16;
     use sqlx::Row;
     use sqlx::postgres::PgPoolOptions;
+
+    #[test]
+    fn test_encode_too_many_dimensions() {
+        let vec = HalfVector::from_f32_slice(&vec![0.0; 32768]);
+        let mut buf = sqlx::postgres::PgArgumentBuffer::default();
+        assert!(sqlx::Encode::encode_by_ref(&vec, &mut buf).is_err());
+        assert!(buf.is_empty());
+    }
 
     #[tokio::test]
     async fn it_works() -> Result<(), sqlx::Error> {

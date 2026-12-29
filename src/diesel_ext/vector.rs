@@ -15,7 +15,7 @@ pub struct VectorType;
 impl ToSql<VectorType, Pg> for Vector {
     fn to_sql<'b>(&'b self, out: &mut Output<'b, '_, Pg>) -> serialize::Result {
         let dim = self.0.len();
-        out.write_all(&u16::try_from(dim)?.to_be_bytes())?;
+        out.write_all(&i16::try_from(dim)?.to_be_bytes())?;
         out.write_all(&0_u16.to_be_bytes())?;
 
         for v in &self.0 {
