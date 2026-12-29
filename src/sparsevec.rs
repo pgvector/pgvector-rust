@@ -134,6 +134,7 @@ impl SparseVector {
         })
     }
 
+    #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
     fn validate(dim: i32, indices: &[i32], values: &[f32]) -> Result<(), Error> {
         Self::validate_dim(dim)?;
 
