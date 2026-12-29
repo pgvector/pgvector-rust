@@ -35,7 +35,7 @@ impl Decode<'_, Postgres> for HalfVector {
 
 impl PgHasArrayType for HalfVector {
     fn array_type_info() -> PgTypeInfo {
-        PgTypeInfo::with_name("_halfvec")
+        PgTypeInfo::array_of("halfvec")
     }
 }
 

@@ -35,7 +35,7 @@ impl Decode<'_, Postgres> for Vector {
 
 impl PgHasArrayType for Vector {
     fn array_type_info() -> PgTypeInfo {
-        PgTypeInfo::with_name("_vector")
+        PgTypeInfo::array_of("vector")
     }
 }
 

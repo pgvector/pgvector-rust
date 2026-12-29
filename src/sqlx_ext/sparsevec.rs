@@ -41,7 +41,7 @@ impl Decode<'_, Postgres> for SparseVector {
 
 impl PgHasArrayType for SparseVector {
     fn array_type_info() -> PgTypeInfo {
-        PgTypeInfo::with_name("_sparsevec")
+        PgTypeInfo::array_of("sparsevec")
     }
 }
 
