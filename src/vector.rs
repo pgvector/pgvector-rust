@@ -46,8 +46,8 @@ impl Vector {
             return Err("invalid length".into());
         }
 
-        let dim = u16::from_be_bytes(buf[0..2].try_into()?).into();
-        let unused = u16::from_be_bytes(buf[2..4].try_into()?);
+        let dim = i16::from_be_bytes(buf[0..2].try_into()?).try_into()?;
+        let unused = i16::from_be_bytes(buf[2..4].try_into()?);
         if unused != 0 {
             return Err("expected unused to be 0".into());
         }
@@ -150,6 +150,15 @@ mod tests {
             "invalid length",
             Vector::from_sql(&buf).unwrap_err().to_string()
         );
+    }
+
+    #[test]
+    fn test_from_sql_negative_dimensions() {
+        let mut buf = Vec::new();
+        buf.extend((-1_i16).to_be_bytes());
+        buf.extend(0_i16.to_be_bytes());
+        let err = Vector::from_sql(&buf).unwrap_err();
+        assert!(err.is::<std::num::TryFromIntError>());
     }
 
     #[test]

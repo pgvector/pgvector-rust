@@ -18,8 +18,8 @@ impl<'a> FromSql<'a> for HalfVector {
 impl ToSql for HalfVector {
     fn to_sql(&self, _ty: &Type, w: &mut BytesMut) -> Result<IsNull, Box<dyn Error + Sync + Send>> {
         let dim = self.0.len();
-        w.put_u16(dim.try_into()?);
-        w.put_u16(0);
+        w.put_i16(dim.try_into()?);
+        w.put_i16(0);
 
         for v in &self.0 {
             w.put(&v.to_be_bytes()[..]);
