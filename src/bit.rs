@@ -144,6 +144,6 @@ mod tests {
     fn test_to_binary() {
         let mut buf = Vec::new();
         Bit::new(&[true, false, true]).to_binary(&mut buf).unwrap();
-        assert_eq!(&[0, 0, 0, 3, 5 << 5], buf.as_slice());
+        assert_eq!(vec![0, 0, 0, 3, 5 << 5], buf);
     }
 }
