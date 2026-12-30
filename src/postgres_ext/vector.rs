@@ -6,7 +6,7 @@ use crate::Vector;
 
 impl<'a> FromSql<'a> for Vector {
     fn from_sql(_ty: &Type, raw: &'a [u8]) -> Result<Vector, Box<dyn Error + Sync + Send>> {
-        Ok(Vector::from_sql(raw)?)
+        Ok(Vector::from_binary(raw)?)
     }
 
     fn accepts(ty: &Type) -> bool {

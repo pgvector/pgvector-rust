@@ -51,7 +51,7 @@ impl Bit {
     }
 
     #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
-    pub(crate) fn from_sql(buf: &[u8]) -> Result<Bit, Error> {
+    pub(crate) fn from_binary(buf: &[u8]) -> Result<Bit, Error> {
         if buf.len() < 4 {
             return Err(Error::Argument("invalid length"));
         }
@@ -107,34 +107,34 @@ mod tests {
     }
 
     #[test]
-    fn test_from_sql() {
+    fn test_from_binary() {
         assert_eq!(
             Bit::new(&[true, false, true]),
-            Bit::from_sql(&[0, 0, 0, 3, 5 << 5]).unwrap()
+            Bit::from_binary(&[0, 0, 0, 3, 5 << 5]).unwrap()
         );
     }
 
     #[test]
-    fn test_from_sql_zero_length() {
+    fn test_from_binary_zero_length() {
         assert_eq!(
             "invalid length",
-            Bit::from_sql(&[]).unwrap_err().to_string()
+            Bit::from_binary(&[]).unwrap_err().to_string()
         );
     }
 
     #[test]
-    fn test_from_sql_missing_data() {
+    fn test_from_binary_missing_data() {
         assert_eq!(
             "invalid length",
-            Bit::from_sql(&[0, 0, 0, 9, 0]).unwrap_err().to_string()
+            Bit::from_binary(&[0, 0, 0, 9, 0]).unwrap_err().to_string()
         );
     }
 
     #[test]
-    fn test_from_sql_extra_data() {
+    fn test_from_binary_extra_data() {
         assert_eq!(
             "invalid length",
-            Bit::from_sql(&[0, 0, 0, 16, 0, 0, 0])
+            Bit::from_binary(&[0, 0, 0, 16, 0, 0, 0])
                 .unwrap_err()
                 .to_string()
         );

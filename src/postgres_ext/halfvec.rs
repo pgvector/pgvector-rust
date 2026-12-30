@@ -6,7 +6,7 @@ use crate::HalfVector;
 
 impl<'a> FromSql<'a> for HalfVector {
     fn from_sql(_ty: &Type, raw: &'a [u8]) -> Result<HalfVector, Box<dyn Error + Sync + Send>> {
-        Ok(HalfVector::from_sql(raw)?)
+        Ok(HalfVector::from_binary(raw)?)
     }
 
     fn accepts(ty: &Type) -> bool {

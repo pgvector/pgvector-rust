@@ -44,7 +44,7 @@ impl HalfVector {
     }
 
     #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
-    pub(crate) fn from_sql(buf: &[u8]) -> Result<HalfVector, Error> {
+    pub(crate) fn from_binary(buf: &[u8]) -> Result<HalfVector, Error> {
         if buf.len() < 4 {
             return Err(Error::Argument("invalid length"));
         }
@@ -125,7 +125,7 @@ mod tests {
     }
 
     #[test]
-    fn test_from_sql() {
+    fn test_from_binary() {
         let mut buf = Vec::new();
         buf.extend(3_i16.to_be_bytes());
         buf.extend(0_i16.to_be_bytes());
@@ -134,32 +134,32 @@ mod tests {
         buf.extend(f16::from_f32(3.0).to_be_bytes());
         assert_eq!(
             HalfVector::from_f32_slice(&[1.0, 2.0, 3.0]),
-            HalfVector::from_sql(&buf).unwrap()
+            HalfVector::from_binary(&buf).unwrap()
         );
     }
 
     #[test]
-    fn test_from_sql_zero_length() {
+    fn test_from_binary_zero_length() {
         assert_eq!(
             "invalid length",
-            HalfVector::from_sql(&[]).unwrap_err().to_string()
+            HalfVector::from_binary(&[]).unwrap_err().to_string()
         );
     }
 
     #[test]
-    fn test_from_sql_missing_data() {
+    fn test_from_binary_missing_data() {
         let mut buf = Vec::new();
         buf.extend(2_i16.to_be_bytes());
         buf.extend(0_i16.to_be_bytes());
         buf.extend(f16::from_f32(1.0).to_be_bytes());
         assert_eq!(
             "invalid length",
-            HalfVector::from_sql(&buf).unwrap_err().to_string()
+            HalfVector::from_binary(&buf).unwrap_err().to_string()
         );
     }
 
     #[test]
-    fn test_from_sql_extra_data() {
+    fn test_from_binary_extra_data() {
         let mut buf = Vec::new();
         buf.extend(2_i16.to_be_bytes());
         buf.extend(0_i16.to_be_bytes());
@@ -168,29 +168,29 @@ mod tests {
         buf.extend(f16::from_f32(3.0).to_be_bytes());
         assert_eq!(
             "invalid length",
-            HalfVector::from_sql(&buf).unwrap_err().to_string()
+            HalfVector::from_binary(&buf).unwrap_err().to_string()
         );
     }
 
     #[test]
-    fn test_from_sql_negative_dimensions() {
+    fn test_from_binary_negative_dimensions() {
         let mut buf = Vec::new();
         buf.extend((-1_i16).to_be_bytes());
         buf.extend(0_i16.to_be_bytes());
         assert_eq!(
             "negative dimensions",
-            HalfVector::from_sql(&buf).unwrap_err().to_string()
+            HalfVector::from_binary(&buf).unwrap_err().to_string()
         );
     }
 
     #[test]
-    fn test_from_sql_non_zero_unused() {
+    fn test_from_binary_non_zero_unused() {
         let mut buf = Vec::new();
         buf.extend(0_i16.to_be_bytes());
         buf.extend(1_i16.to_be_bytes());
         assert_eq!(
             "expected unused to be 0",
-            HalfVector::from_sql(&buf).unwrap_err().to_string()
+            HalfVector::from_binary(&buf).unwrap_err().to_string()
         );
     }
 }

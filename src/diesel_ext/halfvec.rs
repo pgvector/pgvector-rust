@@ -19,7 +19,7 @@ impl ToSql<HalfVectorType, Pg> for HalfVector {
 
 impl FromSql<HalfVectorType, Pg> for HalfVector {
     fn from_sql(value: PgValue<'_>) -> deserialize::Result<Self> {
-        Ok(HalfVector::from_sql(value.as_bytes())?)
+        Ok(HalfVector::from_binary(value.as_bytes())?)
     }
 }
 

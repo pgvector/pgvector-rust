@@ -21,7 +21,7 @@ impl Encode<'_, Postgres> for HalfVector {
 impl Decode<'_, Postgres> for HalfVector {
     fn decode(value: PgValueRef<'_>) -> Result<Self, BoxDynError> {
         let buf = <&[u8] as Decode<Postgres>>::decode(value)?;
-        Ok(HalfVector::from_sql(buf)?)
+        Ok(HalfVector::from_binary(buf)?)
     }
 }
 

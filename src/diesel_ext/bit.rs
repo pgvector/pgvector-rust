@@ -19,7 +19,7 @@ impl ToSql<BitType, Pg> for Bit {
 
 impl FromSql<BitType, Pg> for Bit {
     fn from_sql(value: PgValue<'_>) -> deserialize::Result<Self> {
-        Ok(Bit::from_sql(value.as_bytes())?)
+        Ok(Bit::from_binary(value.as_bytes())?)
     }
 }
 

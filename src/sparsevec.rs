@@ -97,7 +97,7 @@ impl SparseVector {
     }
 
     #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
-    pub(crate) fn from_sql(buf: &[u8]) -> Result<SparseVector, Error> {
+    pub(crate) fn from_binary(buf: &[u8]) -> Result<SparseVector, Error> {
         if buf.len() < 12 {
             return Err(Error::Argument("invalid length"));
         }
@@ -284,7 +284,7 @@ mod tests {
     }
 
     #[test]
-    fn test_from_sql() {
+    fn test_from_binary() {
         let mut buf = Vec::new();
         buf.extend(6_i32.to_be_bytes());
         buf.extend(3_i32.to_be_bytes());
@@ -297,56 +297,56 @@ mod tests {
         buf.extend(3.0_f32.to_be_bytes());
         assert_eq!(
             SparseVector::from_dense(&[1.0, 0.0, 2.0, 0.0, 3.0, 0.0]),
-            SparseVector::from_sql(&buf).unwrap()
+            SparseVector::from_binary(&buf).unwrap()
         );
     }
 
     #[test]
-    fn test_from_sql_zero_length() {
+    fn test_from_binary_zero_length() {
         assert_eq!(
             "invalid length",
-            SparseVector::from_sql(&[]).unwrap_err().to_string()
+            SparseVector::from_binary(&[]).unwrap_err().to_string()
         );
     }
 
     #[test]
-    fn test_from_sql_negative_dimensions() {
+    fn test_from_binary_negative_dimensions() {
         let mut buf = Vec::new();
         buf.extend((-1_i32).to_be_bytes());
         buf.extend(0_i32.to_be_bytes());
         buf.extend(0_i32.to_be_bytes());
         assert_eq!(
             "negative dimensions",
-            SparseVector::from_sql(&buf).unwrap_err().to_string()
+            SparseVector::from_binary(&buf).unwrap_err().to_string()
         );
     }
 
     #[test]
-    fn test_from_sql_negative_nnz() {
+    fn test_from_binary_negative_nnz() {
         let mut buf = Vec::new();
         buf.extend(0_i32.to_be_bytes());
         buf.extend((-1_i32).to_be_bytes());
         buf.extend(0_i32.to_be_bytes());
         assert_eq!(
             "negative number of elements",
-            SparseVector::from_sql(&buf).unwrap_err().to_string()
+            SparseVector::from_binary(&buf).unwrap_err().to_string()
         );
     }
 
     #[test]
-    fn test_from_sql_non_zero_unused() {
+    fn test_from_binary_non_zero_unused() {
         let mut buf = Vec::new();
         buf.extend(0_i32.to_be_bytes());
         buf.extend(0_i32.to_be_bytes());
         buf.extend(1_i32.to_be_bytes());
         assert_eq!(
             "expected unused to be 0",
-            SparseVector::from_sql(&buf).unwrap_err().to_string()
+            SparseVector::from_binary(&buf).unwrap_err().to_string()
         );
     }
 
     #[test]
-    fn test_from_sql_out_of_order_index() {
+    fn test_from_binary_out_of_order_index() {
         let mut buf = Vec::new();
         buf.extend(2_i32.to_be_bytes());
         buf.extend(2_i32.to_be_bytes());
@@ -357,12 +357,12 @@ mod tests {
         buf.extend(1.0_f32.to_be_bytes());
         assert_eq!(
             "index out of order",
-            SparseVector::from_sql(&buf).unwrap_err().to_string()
+            SparseVector::from_binary(&buf).unwrap_err().to_string()
         );
     }
 
     #[test]
-    fn test_from_sql_duplicate_index() {
+    fn test_from_binary_duplicate_index() {
         let mut buf = Vec::new();
         buf.extend(2_i32.to_be_bytes());
         buf.extend(2_i32.to_be_bytes());
@@ -373,12 +373,12 @@ mod tests {
         buf.extend(2.0_f32.to_be_bytes());
         assert_eq!(
             "duplicate index",
-            SparseVector::from_sql(&buf).unwrap_err().to_string()
+            SparseVector::from_binary(&buf).unwrap_err().to_string()
         );
     }
 
     #[test]
-    fn test_from_sql_zero_value() {
+    fn test_from_binary_zero_value() {
         let mut buf = Vec::new();
         buf.extend(1_i32.to_be_bytes());
         buf.extend(1_i32.to_be_bytes());
@@ -387,7 +387,7 @@ mod tests {
         buf.extend(0.0_f32.to_be_bytes());
         assert_eq!(
             "zero value",
-            SparseVector::from_sql(&buf).unwrap_err().to_string()
+            SparseVector::from_binary(&buf).unwrap_err().to_string()
         );
     }
 }

@@ -6,7 +6,7 @@ use crate::SparseVector;
 
 impl<'a> FromSql<'a> for SparseVector {
     fn from_sql(_ty: &Type, raw: &'a [u8]) -> Result<SparseVector, Box<dyn Error + Sync + Send>> {
-        Ok(SparseVector::from_sql(raw)?)
+        Ok(SparseVector::from_binary(raw)?)
     }
 
     fn accepts(ty: &Type) -> bool {

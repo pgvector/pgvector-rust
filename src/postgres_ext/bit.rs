@@ -6,7 +6,7 @@ use crate::Bit;
 
 impl<'a> FromSql<'a> for Bit {
     fn from_sql(_ty: &Type, raw: &'a [u8]) -> Result<Bit, Box<dyn Error + Sync + Send>> {
-        Ok(Bit::from_sql(raw)?)
+        Ok(Bit::from_binary(raw)?)
     }
 
     fn accepts(ty: &Type) -> bool {

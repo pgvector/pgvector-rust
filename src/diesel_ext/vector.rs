@@ -19,7 +19,7 @@ impl ToSql<VectorType, Pg> for Vector {
 
 impl FromSql<VectorType, Pg> for Vector {
     fn from_sql(value: PgValue<'_>) -> deserialize::Result<Self> {
-        Ok(Vector::from_sql(value.as_bytes())?)
+        Ok(Vector::from_binary(value.as_bytes())?)
     }
 }
 
