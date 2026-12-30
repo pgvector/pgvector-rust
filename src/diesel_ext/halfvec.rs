@@ -3,8 +3,6 @@ use diesel::pg::{Pg, PgValue};
 use diesel::query_builder::QueryId;
 use diesel::serialize::{self, IsNull, Output, ToSql};
 use diesel::sql_types::SqlType;
-use std::convert::TryFrom;
-use std::io::Write;
 
 use crate::HalfVector;
 
@@ -14,14 +12,7 @@ pub struct HalfVectorType;
 
 impl ToSql<HalfVectorType, Pg> for HalfVector {
     fn to_sql<'b>(&'b self, out: &mut Output<'b, '_, Pg>) -> serialize::Result {
-        let dim = self.0.len();
-        out.write_all(&i16::try_from(dim)?.to_be_bytes())?;
-        out.write_all(&0_i16.to_be_bytes())?;
-
-        for v in &self.0 {
-            out.write_all(&v.to_be_bytes())?;
-        }
-
+        self.to_binary(out)?;
         Ok(IsNull::No)
     }
 }

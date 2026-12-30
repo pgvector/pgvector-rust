@@ -136,6 +136,28 @@ impl SparseVector {
         })
     }
 
+    #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel"))]
+    pub(crate) fn to_binary(
+        &self,
+        mut out: impl std::io::Write,
+    ) -> Result<(), Box<dyn std::error::Error + Sync + Send>> {
+        let dim = self.dim;
+        let nnz = self.indices.len();
+        out.write_all(&dim.to_be_bytes())?;
+        out.write_all(&i32::try_from(nnz)?.to_be_bytes())?;
+        out.write_all(&0_i32.to_be_bytes())?;
+
+        for v in &self.indices {
+            out.write_all(&v.to_be_bytes())?;
+        }
+
+        for v in &self.values {
+            out.write_all(&v.to_be_bytes())?;
+        }
+
+        Ok(())
+    }
+
     #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
     fn validate(dim: i32, indices: &[i32], values: &[f32]) -> Result<(), Error> {
         Self::validate_dim(dim)?;

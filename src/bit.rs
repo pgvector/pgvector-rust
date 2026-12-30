@@ -68,6 +68,17 @@ impl Bit {
 
         Ok(Bit { len, data })
     }
+
+    #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel"))]
+    pub(crate) fn to_binary(
+        &self,
+        mut out: impl std::io::Write,
+    ) -> Result<(), Box<dyn std::error::Error + Sync + Send>> {
+        let len = self.len;
+        out.write_all(&i32::try_from(len)?.to_be_bytes())?;
+        out.write_all(&self.data)?;
+        Ok(())
+    }
 }
 
 #[cfg(test)]

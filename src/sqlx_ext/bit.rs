@@ -2,7 +2,6 @@ use sqlx::encode::IsNull;
 use sqlx::error::BoxDynError;
 use sqlx::postgres::{PgArgumentBuffer, PgHasArrayType, PgTypeInfo, PgValueRef};
 use sqlx::{Decode, Encode, Postgres, Type};
-use std::convert::TryFrom;
 
 use crate::Bit;
 
@@ -14,9 +13,7 @@ impl Type<Postgres> for Bit {
 
 impl Encode<'_, Postgres> for Bit {
     fn encode_by_ref(&self, buf: &mut PgArgumentBuffer) -> Result<IsNull, BoxDynError> {
-        let len = self.len;
-        buf.extend(&i32::try_from(len)?.to_be_bytes());
-        buf.extend(&self.data);
+        self.to_binary(&mut **buf)?;
         Ok(IsNull::No)
     }
 }

@@ -69,6 +69,22 @@ impl HalfVector {
 
         Ok(HalfVector(vec))
     }
+
+    #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel"))]
+    pub(crate) fn to_binary(
+        &self,
+        mut out: impl std::io::Write,
+    ) -> Result<(), Box<dyn std::error::Error + Sync + Send>> {
+        let dim = self.0.len();
+        out.write_all(&i16::try_from(dim)?.to_be_bytes())?;
+        out.write_all(&0_i16.to_be_bytes())?;
+
+        for v in &self.0 {
+            out.write_all(&v.to_be_bytes())?;
+        }
+
+        Ok(())
+    }
 }
 
 #[cfg(test)]

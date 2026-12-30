@@ -2,7 +2,6 @@ use sqlx::encode::IsNull;
 use sqlx::error::BoxDynError;
 use sqlx::postgres::{PgArgumentBuffer, PgHasArrayType, PgTypeInfo, PgValueRef};
 use sqlx::{Decode, Encode, Postgres, Type};
-use std::convert::TryFrom;
 
 use crate::HalfVector;
 
@@ -14,14 +13,7 @@ impl Type<Postgres> for HalfVector {
 
 impl Encode<'_, Postgres> for HalfVector {
     fn encode_by_ref(&self, buf: &mut PgArgumentBuffer) -> Result<IsNull, BoxDynError> {
-        let dim = self.0.len();
-        buf.extend(&i16::try_from(dim)?.to_be_bytes());
-        buf.extend(&0_i16.to_be_bytes());
-
-        for v in &self.0 {
-            buf.extend(&v.to_be_bytes());
-        }
-
+        self.to_binary(&mut **buf)?;
         Ok(IsNull::No)
     }
 }
