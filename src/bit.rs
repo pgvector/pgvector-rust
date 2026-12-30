@@ -71,7 +71,7 @@ impl Bit {
 
     #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
     pub(crate) fn write_binary(&self, mut out: impl std::io::Write) -> Result<(), Error> {
-        let len = i32::try_from(self.len).map_err(|_| Error::Argument("too many bytes"))?;
+        let len = i32::try_from(self.len).map_err(|_| Error::Argument("too many bits"))?;
         out.write_all(&len.to_be_bytes())?;
         out.write_all(&self.data)?;
         Ok(())
