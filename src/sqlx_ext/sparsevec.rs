@@ -1,6 +1,6 @@
 use sqlx::encode::IsNull;
 use sqlx::error::BoxDynError;
-use sqlx::postgres::{PgArgumentBuffer, PgHasArrayType, PgTypeInfo, PgValueRef};
+use sqlx::postgres::{PgArgumentBuffer, PgHasArrayType, PgTypeInfo, PgValueFormat, PgValueRef};
 use sqlx::{Decode, Encode, Postgres, Type};
 
 use crate::SparseVector;
@@ -20,8 +20,10 @@ impl Encode<'_, Postgres> for SparseVector {
 
 impl Decode<'_, Postgres> for SparseVector {
     fn decode(value: PgValueRef<'_>) -> Result<Self, BoxDynError> {
-        let buf = <&[u8] as Decode<Postgres>>::decode(value)?;
-        Ok(SparseVector::from_binary(buf)?)
+        match value.format() {
+            PgValueFormat::Binary => Ok(SparseVector::from_binary(value.as_bytes()?)?),
+            PgValueFormat::Text => Err("text format not supported".into()),
+        }
     }
 }
 
