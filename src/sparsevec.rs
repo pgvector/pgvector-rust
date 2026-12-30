@@ -136,7 +136,7 @@ impl SparseVector {
         })
     }
 
-    #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel"))]
+    #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
     pub(crate) fn to_binary(
         &self,
         mut out: impl std::io::Write,
@@ -389,5 +389,24 @@ mod tests {
             "zero value",
             SparseVector::from_binary(&buf).unwrap_err().to_string()
         );
+    }
+
+    #[test]
+    fn test_to_binary() {
+        let mut buf = Vec::new();
+        SparseVector::from_dense(&[1.0, 0.0, 2.0, 0.0, 3.0, 0.0])
+            .to_binary(&mut buf)
+            .unwrap();
+        let mut exp = Vec::new();
+        exp.extend(6_i32.to_be_bytes());
+        exp.extend(3_i32.to_be_bytes());
+        exp.extend(0_i32.to_be_bytes());
+        exp.extend(0_i32.to_be_bytes());
+        exp.extend(2_i32.to_be_bytes());
+        exp.extend(4_i32.to_be_bytes());
+        exp.extend(1.0_f32.to_be_bytes());
+        exp.extend(2.0_f32.to_be_bytes());
+        exp.extend(3.0_f32.to_be_bytes());
+        assert_eq!(exp, buf);
     }
 }

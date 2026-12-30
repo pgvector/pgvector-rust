@@ -69,7 +69,7 @@ impl Bit {
         Ok(Bit { len, data })
     }
 
-    #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel"))]
+    #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
     pub(crate) fn to_binary(
         &self,
         mut out: impl std::io::Write,
@@ -138,5 +138,12 @@ mod tests {
                 .unwrap_err()
                 .to_string()
         );
+    }
+
+    #[test]
+    fn test_to_binary() {
+        let mut buf = Vec::new();
+        Bit::new(&[true, false, true]).to_binary(&mut buf).unwrap();
+        assert_eq!(&[0, 0, 0, 3, 5 << 5], buf.as_slice());
     }
 }

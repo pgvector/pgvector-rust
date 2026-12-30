@@ -67,7 +67,7 @@ impl Vector {
         Ok(Vector(vec))
     }
 
-    #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel"))]
+    #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
     pub(crate) fn to_binary(
         &self,
         mut out: impl std::io::Write,
@@ -191,5 +191,20 @@ mod tests {
             "expected unused to be 0",
             Vector::from_binary(&buf).unwrap_err().to_string()
         );
+    }
+
+    #[test]
+    fn test_to_binary() {
+        let mut buf = Vec::new();
+        Vector::from(vec![1.0, 2.0, 3.0])
+            .to_binary(&mut buf)
+            .unwrap();
+        let mut exp = Vec::new();
+        exp.extend(3_i16.to_be_bytes());
+        exp.extend(0_i16.to_be_bytes());
+        exp.extend(1.0_f32.to_be_bytes());
+        exp.extend(2.0_f32.to_be_bytes());
+        exp.extend(3.0_f32.to_be_bytes());
+        assert_eq!(exp, buf);
     }
 }

@@ -70,7 +70,7 @@ impl HalfVector {
         Ok(HalfVector(vec))
     }
 
-    #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel"))]
+    #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
     pub(crate) fn to_binary(
         &self,
         mut out: impl std::io::Write,
@@ -192,5 +192,20 @@ mod tests {
             "expected unused to be 0",
             HalfVector::from_binary(&buf).unwrap_err().to_string()
         );
+    }
+
+    #[test]
+    fn test_to_binary() {
+        let mut buf = Vec::new();
+        HalfVector::from_f32_slice(&[1.0, 2.0, 3.0])
+            .to_binary(&mut buf)
+            .unwrap();
+        let mut exp = Vec::new();
+        exp.extend(3_i16.to_be_bytes());
+        exp.extend(0_i16.to_be_bytes());
+        exp.extend(f16::from_f32(1.0).to_be_bytes());
+        exp.extend(f16::from_f32(2.0).to_be_bytes());
+        exp.extend(f16::from_f32(3.0).to_be_bytes());
+        assert_eq!(exp, buf);
     }
 }
