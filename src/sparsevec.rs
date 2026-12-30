@@ -136,6 +136,33 @@ impl SparseVector {
         })
     }
 
+    #[cfg(feature = "sqlx")]
+    pub(crate) fn from_text(text: &str) -> Result<Self, Box<dyn std::error::Error + Sync + Send>> {
+        let (elements, dim) = text
+            .strip_prefix('{')
+            .and_then(|s| s.split_once("}/"))
+            .ok_or("malformed sparsevec literal")?;
+        let dim = dim.parse()?;
+        let mut indices = Vec::new();
+        let mut values = Vec::new();
+        if !elements.is_empty() {
+            for element in elements.split(',') {
+                let (index, value) = element
+                    .split_once(':')
+                    .ok_or("malformed sparsevec literal")?;
+                let index = index.parse::<i32>()?;
+                indices.push(index.checked_sub(1).ok_or("index out of bounds")?);
+                values.push(value.parse()?);
+            }
+        }
+        Self::validate(dim, &indices, &values)?;
+        Ok(Self {
+            dim,
+            indices,
+            values,
+        })
+    }
+
     #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
     pub(crate) fn to_binary(
         &self,

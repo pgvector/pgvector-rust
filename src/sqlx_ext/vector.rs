@@ -1,6 +1,6 @@
 use sqlx::encode::IsNull;
 use sqlx::error::BoxDynError;
-use sqlx::postgres::{PgArgumentBuffer, PgHasArrayType, PgTypeInfo, PgValueRef};
+use sqlx::postgres::{PgArgumentBuffer, PgHasArrayType, PgTypeInfo, PgValueFormat, PgValueRef};
 use sqlx::{Decode, Encode, Postgres, Type};
 
 use crate::Vector;
@@ -20,8 +20,10 @@ impl Encode<'_, Postgres> for Vector {
 
 impl Decode<'_, Postgres> for Vector {
     fn decode(value: PgValueRef<'_>) -> Result<Self, BoxDynError> {
-        let buf = <&[u8] as Decode<Postgres>>::decode(value)?;
-        Ok(Vector::from_binary(buf)?)
+        match value.format() {
+            PgValueFormat::Binary => Ok(Vector::from_binary(value.as_bytes()?)?),
+            PgValueFormat::Text => Ok(Vector(super::parse_vector(value.as_str()?)?)),
+        }
     }
 }
 
@@ -34,8 +36,8 @@ impl PgHasArrayType for Vector {
 #[cfg(test)]
 mod tests {
     use crate::Vector;
-    use sqlx::Row;
     use sqlx::postgres::PgPoolOptions;
+    use sqlx::{Executor, Row};
 
     #[tokio::test]
     async fn it_works() -> Result<(), sqlx::Error> {
@@ -83,6 +85,11 @@ mod tests {
                 .to_string()
                 .contains("vector must have at least 1 dimension")
         );
+
+        let row = pool
+            .fetch_one("SELECT embedding FROM sqlx_items ORDER BY id LIMIT 1")
+            .await?;
+        assert_eq!(vec, row.try_get::<Vector, _>(0)?);
 
         let null_row =
             sqlx::query("SELECT embedding FROM sqlx_items WHERE embedding IS NULL LIMIT 1")
