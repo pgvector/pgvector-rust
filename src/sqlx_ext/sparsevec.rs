@@ -1,6 +1,6 @@
 use sqlx::encode::IsNull;
 use sqlx::error::BoxDynError;
-use sqlx::postgres::{PgArgumentBuffer, PgHasArrayType, PgTypeInfo, PgValueRef};
+use sqlx::postgres::{PgArgumentBuffer, PgHasArrayType, PgTypeInfo, PgValueFormat, PgValueRef};
 use sqlx::{Decode, Encode, Postgres, Type};
 use std::convert::TryFrom;
 
@@ -34,8 +34,10 @@ impl Encode<'_, Postgres> for SparseVector {
 
 impl Decode<'_, Postgres> for SparseVector {
     fn decode(value: PgValueRef<'_>) -> Result<Self, BoxDynError> {
-        let buf = <&[u8] as Decode<Postgres>>::decode(value)?;
-        SparseVector::from_sql(buf)
+        match value.format() {
+            PgValueFormat::Binary => SparseVector::from_sql(value.as_bytes()?),
+            PgValueFormat::Text => SparseVector::from_text(value.as_str()?),
+        }
     }
 }
 
@@ -48,8 +50,8 @@ impl PgHasArrayType for SparseVector {
 #[cfg(test)]
 mod tests {
     use crate::SparseVector;
-    use sqlx::Row;
     use sqlx::postgres::PgPoolOptions;
+    use sqlx::{Executor, Row};
 
     #[tokio::test]
     async fn it_works() -> Result<(), sqlx::Error> {
@@ -100,6 +102,17 @@ mod tests {
                 .unwrap_err()
                 .to_string()
                 .contains("sparsevec must have at least 1 dimension")
+        );
+
+        let row = pool
+            .fetch_one("SELECT embedding FROM sqlx_sparse_items ORDER BY id LIMIT 1")
+            .await?;
+        assert_eq!(vec, row.try_get::<SparseVector, _>(0)?);
+
+        let row = pool.fetch_one("SELECT '{}/3'::sparsevec").await?;
+        assert_eq!(
+            SparseVector::from_dense(&[0.0; 3]),
+            row.try_get::<SparseVector, _>(0)?
         );
 
         let null_row =

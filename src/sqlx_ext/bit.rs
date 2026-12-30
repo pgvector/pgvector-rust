@@ -1,6 +1,6 @@
 use sqlx::encode::IsNull;
 use sqlx::error::BoxDynError;
-use sqlx::postgres::{PgArgumentBuffer, PgHasArrayType, PgTypeInfo, PgValueRef};
+use sqlx::postgres::{PgArgumentBuffer, PgHasArrayType, PgTypeInfo, PgValueFormat, PgValueRef};
 use sqlx::{Decode, Encode, Postgres, Type};
 use std::convert::TryFrom;
 
@@ -23,8 +23,21 @@ impl Encode<'_, Postgres> for Bit {
 
 impl Decode<'_, Postgres> for Bit {
     fn decode(value: PgValueRef<'_>) -> Result<Self, BoxDynError> {
-        let buf = <&[u8] as Decode<Postgres>>::decode(value)?;
-        Bit::from_sql(buf)
+        match value.format() {
+            PgValueFormat::Binary => Bit::from_sql(value.as_bytes()?),
+            PgValueFormat::Text => {
+                let text = value.as_str()?;
+                let mut bits = Vec::with_capacity(text.len());
+                for b in text.bytes() {
+                    bits.push(match b {
+                        b'0' => false,
+                        b'1' => true,
+                        _ => return Err("invalid bit".into()),
+                    });
+                }
+                Ok(Bit::new(&bits))
+            }
+        }
     }
 }
 
@@ -37,8 +50,8 @@ impl PgHasArrayType for Bit {
 #[cfg(test)]
 mod tests {
     use crate::Bit;
-    use sqlx::Row;
     use sqlx::postgres::PgPoolOptions;
+    use sqlx::{Executor, Row};
 
     #[tokio::test]
     async fn it_works() -> Result<(), sqlx::Error> {
@@ -74,6 +87,11 @@ mod tests {
         let res_vec: Bit = row.try_get("embedding").unwrap();
         assert_eq!(vec, res_vec);
         assert_eq!(&[0b01010000, 0b10000000], res_vec.as_bytes());
+
+        let row = pool
+            .fetch_one("SELECT embedding FROM sqlx_bit_items ORDER BY id LIMIT 1")
+            .await?;
+        assert_eq!(vec, row.try_get::<Bit, _>(0)?);
 
         let null_row =
             sqlx::query("SELECT embedding FROM sqlx_bit_items WHERE embedding IS NULL LIMIT 1")
