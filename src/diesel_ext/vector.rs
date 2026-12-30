@@ -3,8 +3,6 @@ use diesel::pg::{Pg, PgValue};
 use diesel::query_builder::QueryId;
 use diesel::serialize::{self, IsNull, Output, ToSql};
 use diesel::sql_types::SqlType;
-use std::convert::TryFrom;
-use std::io::Write;
 
 use crate::Vector;
 
@@ -14,21 +12,14 @@ pub struct VectorType;
 
 impl ToSql<VectorType, Pg> for Vector {
     fn to_sql<'b>(&'b self, out: &mut Output<'b, '_, Pg>) -> serialize::Result {
-        let dim = self.0.len();
-        out.write_all(&u16::try_from(dim)?.to_be_bytes())?;
-        out.write_all(&0_u16.to_be_bytes())?;
-
-        for v in &self.0 {
-            out.write_all(&v.to_be_bytes())?;
-        }
-
+        self.to_binary(out)?;
         Ok(IsNull::No)
     }
 }
 
 impl FromSql<VectorType, Pg> for Vector {
     fn from_sql(value: PgValue<'_>) -> deserialize::Result<Self> {
-        Vector::from_sql(value.as_bytes())
+        Ok(Vector::from_binary(value.as_bytes())?)
     }
 }
 

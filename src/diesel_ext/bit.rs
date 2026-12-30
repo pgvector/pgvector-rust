@@ -3,8 +3,6 @@ use diesel::pg::{Pg, PgValue};
 use diesel::query_builder::QueryId;
 use diesel::serialize::{self, IsNull, Output, ToSql};
 use diesel::sql_types::SqlType;
-use std::convert::TryFrom;
-use std::io::Write;
 
 use crate::Bit;
 
@@ -14,16 +12,14 @@ pub struct BitType;
 
 impl ToSql<BitType, Pg> for Bit {
     fn to_sql<'b>(&'b self, out: &mut Output<'b, '_, Pg>) -> serialize::Result {
-        let len = self.len;
-        out.write_all(&i32::try_from(len)?.to_be_bytes())?;
-        out.write_all(&self.data)?;
+        self.to_binary(out)?;
         Ok(IsNull::No)
     }
 }
 
 impl FromSql<BitType, Pg> for Bit {
     fn from_sql(value: PgValue<'_>) -> deserialize::Result<Self> {
-        Bit::from_sql(value.as_bytes())
+        Ok(Bit::from_binary(value.as_bytes())?)
     }
 }
 

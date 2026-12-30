@@ -2,7 +2,6 @@ use sqlx::encode::IsNull;
 use sqlx::error::BoxDynError;
 use sqlx::postgres::{PgArgumentBuffer, PgHasArrayType, PgTypeInfo, PgValueRef};
 use sqlx::{Decode, Encode, Postgres, Type};
-use std::convert::TryFrom;
 
 use crate::Vector;
 
@@ -14,14 +13,7 @@ impl Type<Postgres> for Vector {
 
 impl Encode<'_, Postgres> for Vector {
     fn encode_by_ref(&self, buf: &mut PgArgumentBuffer) -> Result<IsNull, BoxDynError> {
-        let dim = self.0.len();
-        buf.extend(&u16::try_from(dim)?.to_be_bytes());
-        buf.extend(&0_u16.to_be_bytes());
-
-        for v in &self.0 {
-            buf.extend(&v.to_be_bytes());
-        }
-
+        self.to_binary(&mut **buf)?;
         Ok(IsNull::No)
     }
 }
@@ -29,7 +21,7 @@ impl Encode<'_, Postgres> for Vector {
 impl Decode<'_, Postgres> for Vector {
     fn decode(value: PgValueRef<'_>) -> Result<Self, BoxDynError> {
         let buf = <&[u8] as Decode<Postgres>>::decode(value)?;
-        Vector::from_sql(buf)
+        Ok(Vector::from_binary(buf)?)
     }
 }
 

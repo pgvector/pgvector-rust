@@ -1,5 +1,5 @@
-#[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel"))]
-use std::convert::TryInto;
+#[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
+use crate::error::Error;
 
 #[cfg(feature = "diesel")]
 use crate::diesel_ext::vector::VectorType;
@@ -41,19 +41,22 @@ impl Vector {
     }
 
     #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
-    pub(crate) fn from_sql(buf: &[u8]) -> Result<Vector, Box<dyn std::error::Error + Sync + Send>> {
+    pub(crate) fn from_binary(buf: &[u8]) -> Result<Vector, Error> {
         if buf.len() < 4 {
-            return Err("invalid length".into());
+            return Err(Error::Argument("invalid length"));
         }
 
-        let dim = u16::from_be_bytes(buf[0..2].try_into()?).into();
-        let unused = u16::from_be_bytes(buf[2..4].try_into()?);
+        let dim = i16::from_be_bytes(buf[0..2].try_into()?)
+            .try_into()
+            .map_err(|_| Error::Argument("negative dimensions"))?;
+
+        let unused = i16::from_be_bytes(buf[2..4].try_into()?);
         if unused != 0 {
-            return Err("expected unused to be 0".into());
+            return Err(Error::Argument("expected unused to be 0"));
         }
 
         if (buf.len() - 4) / 4 != dim || buf.len() % 4 != 0 {
-            return Err("invalid length".into());
+            return Err(Error::Argument("invalid length"));
         }
 
         let mut vec = Vec::with_capacity(dim);
@@ -62,6 +65,22 @@ impl Vector {
         }
 
         Ok(Vector(vec))
+    }
+
+    #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
+    pub(crate) fn to_binary(
+        &self,
+        mut out: impl std::io::Write,
+    ) -> Result<(), Box<dyn std::error::Error + Sync + Send>> {
+        let dim = self.0.len();
+        out.write_all(&i16::try_from(dim)?.to_be_bytes())?;
+        out.write_all(&0_i16.to_be_bytes())?;
+
+        for v in &self.0 {
+            out.write_all(&v.to_be_bytes())?;
+        }
+
+        Ok(())
     }
 }
 
@@ -105,7 +124,7 @@ mod tests {
     }
 
     #[test]
-    fn test_from_sql() {
+    fn test_from_binary() {
         let mut buf = Vec::new();
         buf.extend(3_i16.to_be_bytes());
         buf.extend(0_i16.to_be_bytes());
@@ -114,32 +133,32 @@ mod tests {
         buf.extend(3.0_f32.to_be_bytes());
         assert_eq!(
             Vector::from(vec![1.0, 2.0, 3.0]),
-            Vector::from_sql(&buf).unwrap()
+            Vector::from_binary(&buf).unwrap()
         );
     }
 
     #[test]
-    fn test_from_sql_zero_length() {
+    fn test_from_binary_zero_length() {
         assert_eq!(
             "invalid length",
-            Vector::from_sql(&[]).unwrap_err().to_string()
+            Vector::from_binary(&[]).unwrap_err().to_string()
         );
     }
 
     #[test]
-    fn test_from_sql_missing_data() {
+    fn test_from_binary_missing_data() {
         let mut buf = Vec::new();
         buf.extend(2_i16.to_be_bytes());
         buf.extend(0_i16.to_be_bytes());
         buf.extend(1.0_f32.to_be_bytes());
         assert_eq!(
             "invalid length",
-            Vector::from_sql(&buf).unwrap_err().to_string()
+            Vector::from_binary(&buf).unwrap_err().to_string()
         );
     }
 
     #[test]
-    fn test_from_sql_extra_data() {
+    fn test_from_binary_extra_data() {
         let mut buf = Vec::new();
         buf.extend(2_i16.to_be_bytes());
         buf.extend(0_i16.to_be_bytes());
@@ -148,18 +167,44 @@ mod tests {
         buf.extend(3.0_f32.to_be_bytes());
         assert_eq!(
             "invalid length",
-            Vector::from_sql(&buf).unwrap_err().to_string()
+            Vector::from_binary(&buf).unwrap_err().to_string()
         );
     }
 
     #[test]
-    fn test_from_sql_non_zero_unused() {
+    fn test_from_binary_negative_dimensions() {
+        let mut buf = Vec::new();
+        buf.extend((-1_i16).to_be_bytes());
+        buf.extend(0_i16.to_be_bytes());
+        assert_eq!(
+            "negative dimensions",
+            Vector::from_binary(&buf).unwrap_err().to_string()
+        );
+    }
+
+    #[test]
+    fn test_from_binary_non_zero_unused() {
         let mut buf = Vec::new();
         buf.extend(0_i16.to_be_bytes());
         buf.extend(1_i16.to_be_bytes());
         assert_eq!(
             "expected unused to be 0",
-            Vector::from_sql(&buf).unwrap_err().to_string()
+            Vector::from_binary(&buf).unwrap_err().to_string()
         );
+    }
+
+    #[test]
+    fn test_to_binary() {
+        let mut buf = Vec::new();
+        Vector::from(vec![1.0, 2.0, 3.0])
+            .to_binary(&mut buf)
+            .unwrap();
+        let mut exp = Vec::new();
+        exp.extend(3_i16.to_be_bytes());
+        exp.extend(0_i16.to_be_bytes());
+        exp.extend(1.0_f32.to_be_bytes());
+        exp.extend(2.0_f32.to_be_bytes());
+        exp.extend(3.0_f32.to_be_bytes());
+        assert_eq!(exp, buf);
     }
 }
