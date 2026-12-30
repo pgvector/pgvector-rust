@@ -70,7 +70,7 @@ impl Bit {
     }
 
     #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
-    pub(crate) fn to_binary(&self, mut out: impl std::io::Write) -> Result<(), Error> {
+    pub(crate) fn write_binary(&self, mut out: impl std::io::Write) -> Result<(), Error> {
         let len = i32::try_from(self.len).map_err(|_| Error::Argument("too many bytes"))?;
         out.write_all(&len.to_be_bytes())?;
         out.write_all(&self.data)?;
@@ -138,9 +138,11 @@ mod tests {
     }
 
     #[test]
-    fn test_to_binary() {
+    fn test_write_binary() {
         let mut buf = Vec::new();
-        Bit::new(&[true, false, true]).to_binary(&mut buf).unwrap();
+        Bit::new(&[true, false, true])
+            .write_binary(&mut buf)
+            .unwrap();
         assert_eq!(vec![0, 0, 0, 3, 5 << 5], buf);
     }
 }

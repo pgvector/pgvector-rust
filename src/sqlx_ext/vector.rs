@@ -13,7 +13,7 @@ impl Type<Postgres> for Vector {
 
 impl Encode<'_, Postgres> for Vector {
     fn encode_by_ref(&self, buf: &mut PgArgumentBuffer) -> Result<IsNull, BoxDynError> {
-        self.to_binary(&mut **buf)?;
+        self.write_binary(&mut **buf)?;
         Ok(IsNull::No)
     }
 }

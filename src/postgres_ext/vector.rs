@@ -16,7 +16,7 @@ impl<'a> FromSql<'a> for Vector {
 
 impl ToSql for Vector {
     fn to_sql(&self, _ty: &Type, w: &mut BytesMut) -> Result<IsNull, Box<dyn Error + Sync + Send>> {
-        self.to_binary(w.writer())?;
+        self.write_binary(w.writer())?;
         Ok(IsNull::No)
     }
 

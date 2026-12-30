@@ -12,7 +12,7 @@ pub struct VectorType;
 
 impl ToSql<VectorType, Pg> for Vector {
     fn to_sql<'b>(&'b self, out: &mut Output<'b, '_, Pg>) -> serialize::Result {
-        self.to_binary(out)?;
+        self.write_binary(out)?;
         Ok(IsNull::No)
     }
 }

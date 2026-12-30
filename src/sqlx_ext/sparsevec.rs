@@ -13,7 +13,7 @@ impl Type<Postgres> for SparseVector {
 
 impl Encode<'_, Postgres> for SparseVector {
     fn encode_by_ref(&self, buf: &mut PgArgumentBuffer) -> Result<IsNull, BoxDynError> {
-        self.to_binary(&mut **buf)?;
+        self.write_binary(&mut **buf)?;
         Ok(IsNull::No)
     }
 }

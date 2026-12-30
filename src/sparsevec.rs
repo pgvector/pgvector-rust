@@ -137,7 +137,7 @@ impl SparseVector {
     }
 
     #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
-    pub(crate) fn to_binary(&self, mut out: impl std::io::Write) -> Result<(), Error> {
+    pub(crate) fn write_binary(&self, mut out: impl std::io::Write) -> Result<(), Error> {
         let dim = self.dim;
         let nnz =
             i32::try_from(self.indices.len()).map_err(|_| Error::Argument("too many elements"))?;
@@ -399,10 +399,10 @@ mod tests {
     }
 
     #[test]
-    fn test_to_binary() {
+    fn test_write_binary() {
         let mut buf = Vec::new();
         SparseVector::from_dense(&[1.0, 0.0, 2.0, 0.0, 3.0, 0.0])
-            .to_binary(&mut buf)
+            .write_binary(&mut buf)
             .unwrap();
         let mut exp = Vec::new();
         exp.extend(6_i32.to_be_bytes());

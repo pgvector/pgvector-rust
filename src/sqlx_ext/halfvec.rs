@@ -13,7 +13,7 @@ impl Type<Postgres> for HalfVector {
 
 impl Encode<'_, Postgres> for HalfVector {
     fn encode_by_ref(&self, buf: &mut PgArgumentBuffer) -> Result<IsNull, BoxDynError> {
-        self.to_binary(&mut **buf)?;
+        self.write_binary(&mut **buf)?;
         Ok(IsNull::No)
     }
 }

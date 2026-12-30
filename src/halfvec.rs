@@ -71,7 +71,7 @@ impl HalfVector {
     }
 
     #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
-    pub(crate) fn to_binary(&self, mut out: impl std::io::Write) -> Result<(), Error> {
+    pub(crate) fn write_binary(&self, mut out: impl std::io::Write) -> Result<(), Error> {
         let dim =
             i16::try_from(self.0.len()).map_err(|_| Error::Argument("too many dimensions"))?;
 
@@ -194,10 +194,10 @@ mod tests {
     }
 
     #[test]
-    fn test_to_binary() {
+    fn test_write_binary() {
         let mut buf = Vec::new();
         HalfVector::from_f32_slice(&[1.0, 2.0, 3.0])
-            .to_binary(&mut buf)
+            .write_binary(&mut buf)
             .unwrap();
         let mut exp = Vec::new();
         exp.extend(3_i16.to_be_bytes());
