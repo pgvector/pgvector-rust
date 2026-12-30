@@ -1,13 +1,12 @@
 use bytes::{BufMut, BytesMut};
 use postgres_types::{FromSql, IsNull, ToSql, Type, to_sql_checked};
-use std::convert::TryInto;
 use std::error::Error;
 
 use crate::Bit;
 
 impl<'a> FromSql<'a> for Bit {
     fn from_sql(_ty: &Type, raw: &'a [u8]) -> Result<Bit, Box<dyn Error + Sync + Send>> {
-        Bit::from_sql(raw)
+        Ok(Bit::from_binary(raw)?)
     }
 
     fn accepts(ty: &Type) -> bool {
@@ -17,9 +16,7 @@ impl<'a> FromSql<'a> for Bit {
 
 impl ToSql for Bit {
     fn to_sql(&self, _ty: &Type, w: &mut BytesMut) -> Result<IsNull, Box<dyn Error + Sync + Send>> {
-        let len = self.len;
-        w.put_i32(len.try_into()?);
-        w.put(&self.data[..]);
+        self.to_binary(w.writer())?;
         Ok(IsNull::No)
     }
 

@@ -97,22 +97,24 @@ impl SparseVector {
     }
 
     #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
-    pub(crate) fn from_sql(
-        buf: &[u8],
-    ) -> Result<SparseVector, Box<dyn std::error::Error + Sync + Send>> {
+    pub(crate) fn from_binary(buf: &[u8]) -> Result<SparseVector, Error> {
         if buf.len() < 12 {
-            return Err("invalid length".into());
+            return Err(Error::Argument("invalid length"));
         }
 
         let dim = i32::from_be_bytes(buf[0..4].try_into()?);
-        let nnz = i32::from_be_bytes(buf[4..8].try_into()?).try_into()?;
+
+        let nnz = i32::from_be_bytes(buf[4..8].try_into()?)
+            .try_into()
+            .map_err(|_| Error::Argument("negative number of elements"))?;
+
         let unused = i32::from_be_bytes(buf[8..12].try_into()?);
         if unused != 0 {
-            return Err("expected unused to be 0".into());
+            return Err(Error::Argument("expected unused to be 0"));
         }
 
         if (buf.len() - 12) / 8 != nnz || (buf.len() - 12) % 8 != 0 {
-            return Err("invalid length".into());
+            return Err(Error::Argument("invalid length"));
         }
 
         let mut indices = Vec::with_capacity(nnz);
@@ -159,6 +161,28 @@ impl SparseVector {
             indices,
             values,
         })
+    }
+
+    #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
+    pub(crate) fn to_binary(
+        &self,
+        mut out: impl std::io::Write,
+    ) -> Result<(), Box<dyn std::error::Error + Sync + Send>> {
+        let dim = self.dim;
+        let nnz = self.indices.len();
+        out.write_all(&dim.to_be_bytes())?;
+        out.write_all(&i32::try_from(nnz)?.to_be_bytes())?;
+        out.write_all(&0_i32.to_be_bytes())?;
+
+        for v in &self.indices {
+            out.write_all(&v.to_be_bytes())?;
+        }
+
+        for v in &self.values {
+            out.write_all(&v.to_be_bytes())?;
+        }
+
+        Ok(())
     }
 
     #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
@@ -287,7 +311,7 @@ mod tests {
     }
 
     #[test]
-    fn test_from_sql() {
+    fn test_from_binary() {
         let mut buf = Vec::new();
         buf.extend(6_i32.to_be_bytes());
         buf.extend(3_i32.to_be_bytes());
@@ -300,54 +324,56 @@ mod tests {
         buf.extend(3.0_f32.to_be_bytes());
         assert_eq!(
             SparseVector::from_dense(&[1.0, 0.0, 2.0, 0.0, 3.0, 0.0]),
-            SparseVector::from_sql(&buf).unwrap()
+            SparseVector::from_binary(&buf).unwrap()
         );
     }
 
     #[test]
-    fn test_from_sql_zero_length() {
+    fn test_from_binary_zero_length() {
         assert_eq!(
             "invalid length",
-            SparseVector::from_sql(&[]).unwrap_err().to_string()
+            SparseVector::from_binary(&[]).unwrap_err().to_string()
         );
     }
 
     #[test]
-    fn test_from_sql_negative_dimensions() {
+    fn test_from_binary_negative_dimensions() {
         let mut buf = Vec::new();
         buf.extend((-1_i32).to_be_bytes());
         buf.extend(0_i32.to_be_bytes());
         buf.extend(0_i32.to_be_bytes());
         assert_eq!(
             "negative dimensions",
-            SparseVector::from_sql(&buf).unwrap_err().to_string()
+            SparseVector::from_binary(&buf).unwrap_err().to_string()
         );
     }
 
     #[test]
-    fn test_from_sql_negative_nnz() {
+    fn test_from_binary_negative_nnz() {
         let mut buf = Vec::new();
         buf.extend(0_i32.to_be_bytes());
         buf.extend((-1_i32).to_be_bytes());
         buf.extend(0_i32.to_be_bytes());
-        let err = SparseVector::from_sql(&buf).unwrap_err();
-        assert!(err.is::<std::num::TryFromIntError>());
+        assert_eq!(
+            "negative number of elements",
+            SparseVector::from_binary(&buf).unwrap_err().to_string()
+        );
     }
 
     #[test]
-    fn test_from_sql_non_zero_unused() {
+    fn test_from_binary_non_zero_unused() {
         let mut buf = Vec::new();
         buf.extend(0_i32.to_be_bytes());
         buf.extend(0_i32.to_be_bytes());
         buf.extend(1_i32.to_be_bytes());
         assert_eq!(
             "expected unused to be 0",
-            SparseVector::from_sql(&buf).unwrap_err().to_string()
+            SparseVector::from_binary(&buf).unwrap_err().to_string()
         );
     }
 
     #[test]
-    fn test_from_sql_out_of_order_index() {
+    fn test_from_binary_out_of_order_index() {
         let mut buf = Vec::new();
         buf.extend(2_i32.to_be_bytes());
         buf.extend(2_i32.to_be_bytes());
@@ -358,12 +384,12 @@ mod tests {
         buf.extend(1.0_f32.to_be_bytes());
         assert_eq!(
             "index out of order",
-            SparseVector::from_sql(&buf).unwrap_err().to_string()
+            SparseVector::from_binary(&buf).unwrap_err().to_string()
         );
     }
 
     #[test]
-    fn test_from_sql_duplicate_index() {
+    fn test_from_binary_duplicate_index() {
         let mut buf = Vec::new();
         buf.extend(2_i32.to_be_bytes());
         buf.extend(2_i32.to_be_bytes());
@@ -374,12 +400,12 @@ mod tests {
         buf.extend(2.0_f32.to_be_bytes());
         assert_eq!(
             "duplicate index",
-            SparseVector::from_sql(&buf).unwrap_err().to_string()
+            SparseVector::from_binary(&buf).unwrap_err().to_string()
         );
     }
 
     #[test]
-    fn test_from_sql_zero_value() {
+    fn test_from_binary_zero_value() {
         let mut buf = Vec::new();
         buf.extend(1_i32.to_be_bytes());
         buf.extend(1_i32.to_be_bytes());
@@ -388,7 +414,26 @@ mod tests {
         buf.extend(0.0_f32.to_be_bytes());
         assert_eq!(
             "zero value",
-            SparseVector::from_sql(&buf).unwrap_err().to_string()
+            SparseVector::from_binary(&buf).unwrap_err().to_string()
         );
+    }
+
+    #[test]
+    fn test_to_binary() {
+        let mut buf = Vec::new();
+        SparseVector::from_dense(&[1.0, 0.0, 2.0, 0.0, 3.0, 0.0])
+            .to_binary(&mut buf)
+            .unwrap();
+        let mut exp = Vec::new();
+        exp.extend(6_i32.to_be_bytes());
+        exp.extend(3_i32.to_be_bytes());
+        exp.extend(0_i32.to_be_bytes());
+        exp.extend(0_i32.to_be_bytes());
+        exp.extend(2_i32.to_be_bytes());
+        exp.extend(4_i32.to_be_bytes());
+        exp.extend(1.0_f32.to_be_bytes());
+        exp.extend(2.0_f32.to_be_bytes());
+        exp.extend(3.0_f32.to_be_bytes());
+        assert_eq!(exp, buf);
     }
 }

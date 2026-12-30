@@ -1,13 +1,12 @@
 use bytes::{BufMut, BytesMut};
 use postgres_types::{FromSql, IsNull, ToSql, Type, to_sql_checked};
-use std::convert::TryInto;
 use std::error::Error;
 
 use crate::Vector;
 
 impl<'a> FromSql<'a> for Vector {
     fn from_sql(_ty: &Type, raw: &'a [u8]) -> Result<Vector, Box<dyn Error + Sync + Send>> {
-        Vector::from_sql(raw)
+        Ok(Vector::from_binary(raw)?)
     }
 
     fn accepts(ty: &Type) -> bool {
@@ -17,14 +16,7 @@ impl<'a> FromSql<'a> for Vector {
 
 impl ToSql for Vector {
     fn to_sql(&self, _ty: &Type, w: &mut BytesMut) -> Result<IsNull, Box<dyn Error + Sync + Send>> {
-        let dim = self.0.len();
-        w.put_u16(dim.try_into()?);
-        w.put_u16(0);
-
-        for v in &self.0 {
-            w.put_f32(*v);
-        }
-
+        self.to_binary(w.writer())?;
         Ok(IsNull::No)
     }
 
