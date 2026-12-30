@@ -69,12 +69,10 @@ impl Vector {
 
     #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
     pub(crate) fn to_binary(&self, mut out: impl std::io::Write) -> Result<(), Error> {
-        let dim = self.0.len();
-        out.write_all(
-            &i16::try_from(dim)
-                .map_err(|_| Error::Argument("too many dimensions"))?
-                .to_be_bytes(),
-        )?;
+        let dim =
+            i16::try_from(self.0.len()).map_err(|_| Error::Argument("too many dimensions"))?;
+
+        out.write_all(&dim.to_be_bytes())?;
         out.write_all(&0_i16.to_be_bytes())?;
 
         for v in &self.0 {

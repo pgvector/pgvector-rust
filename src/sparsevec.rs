@@ -139,13 +139,11 @@ impl SparseVector {
     #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
     pub(crate) fn to_binary(&self, mut out: impl std::io::Write) -> Result<(), Error> {
         let dim = self.dim;
-        let nnz = self.indices.len();
+        let nnz =
+            i32::try_from(self.indices.len()).map_err(|_| Error::Argument("too many elements"))?;
+
         out.write_all(&dim.to_be_bytes())?;
-        out.write_all(
-            &i32::try_from(nnz)
-                .map_err(|_| Error::Argument("too many elements"))?
-                .to_be_bytes(),
-        )?;
+        out.write_all(&nnz.to_be_bytes())?;
         out.write_all(&0_i32.to_be_bytes())?;
 
         for v in &self.indices {
