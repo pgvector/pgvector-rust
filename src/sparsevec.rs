@@ -137,14 +137,15 @@ impl SparseVector {
     }
 
     #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
-    pub(crate) fn to_binary(
-        &self,
-        mut out: impl std::io::Write,
-    ) -> Result<(), Box<dyn std::error::Error + Sync + Send>> {
+    pub(crate) fn to_binary(&self, mut out: impl std::io::Write) -> Result<(), Error> {
         let dim = self.dim;
         let nnz = self.indices.len();
         out.write_all(&dim.to_be_bytes())?;
-        out.write_all(&i32::try_from(nnz)?.to_be_bytes())?;
+        out.write_all(
+            &i32::try_from(nnz)
+                .map_err(|_| Error::Argument("too many elements"))?
+                .to_be_bytes(),
+        )?;
         out.write_all(&0_i32.to_be_bytes())?;
 
         for v in &self.indices {
@@ -200,7 +201,7 @@ impl SparseVector {
 
 #[cfg(test)]
 mod tests {
-    use crate::{Error, SparseVector};
+    use crate::SparseVector;
     use std::collections::{BTreeMap, HashMap};
 
     #[test]
@@ -246,40 +247,48 @@ mod tests {
     #[test]
     fn test_from_map_negative_index() {
         assert_eq!(
-            Err(Error::Argument("index out of bounds")),
+            "index out of bounds",
             SparseVector::from_map([(&-1, &1.0)], 1)
+                .unwrap_err()
+                .to_string()
         );
     }
 
     #[test]
     fn test_from_map_negative_index_zero() {
         assert_eq!(
-            Err(Error::Argument("index out of bounds")),
+            "index out of bounds",
             SparseVector::from_map([(&-1, &0.0)], 1)
+                .unwrap_err()
+                .to_string()
         );
     }
 
     #[test]
     fn test_from_map_higher_index() {
         assert_eq!(
-            Err(Error::Argument("index out of bounds")),
+            "index out of bounds",
             SparseVector::from_map([(&1, &1.0)], 1)
+                .unwrap_err()
+                .to_string()
         );
     }
 
     #[test]
     fn test_from_map_negative_dimensions() {
         assert_eq!(
-            Err(Error::Argument("negative dimensions")),
-            SparseVector::from_map([], -1)
+            "negative dimensions",
+            SparseVector::from_map([], -1).unwrap_err().to_string()
         );
     }
 
     #[test]
     fn test_from_map_duplicate_index() {
         assert_eq!(
-            Err(Error::Argument("duplicate index")),
+            "duplicate index",
             SparseVector::from_map([(&0, &0.0), (&0, &0.0)], 1)
+                .unwrap_err()
+                .to_string()
         );
     }
 

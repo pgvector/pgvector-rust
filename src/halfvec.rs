@@ -71,12 +71,13 @@ impl HalfVector {
     }
 
     #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
-    pub(crate) fn to_binary(
-        &self,
-        mut out: impl std::io::Write,
-    ) -> Result<(), Box<dyn std::error::Error + Sync + Send>> {
+    pub(crate) fn to_binary(&self, mut out: impl std::io::Write) -> Result<(), Error> {
         let dim = self.0.len();
-        out.write_all(&i16::try_from(dim)?.to_be_bytes())?;
+        out.write_all(
+            &i16::try_from(dim)
+                .map_err(|_| Error::Argument("too many dimensions"))?
+                .to_be_bytes(),
+        )?;
         out.write_all(&0_i16.to_be_bytes())?;
 
         for v in &self.0 {
