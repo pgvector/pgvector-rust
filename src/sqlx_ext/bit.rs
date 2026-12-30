@@ -24,7 +24,7 @@ impl Encode<'_, Postgres> for Bit {
 impl Decode<'_, Postgres> for Bit {
     fn decode(value: PgValueRef<'_>) -> Result<Self, BoxDynError> {
         let buf = <&[u8] as Decode<Postgres>>::decode(value)?;
-        Bit::from_sql(buf)
+        Ok(Bit::from_sql(buf)?)
     }
 }
 

@@ -1,5 +1,8 @@
 use half::f16;
 
+#[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
+use crate::error::Error;
+
 #[cfg(feature = "diesel")]
 use crate::diesel_ext::halfvec::HalfVectorType;
 
@@ -41,21 +44,22 @@ impl HalfVector {
     }
 
     #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
-    pub(crate) fn from_sql(
-        buf: &[u8],
-    ) -> Result<HalfVector, Box<dyn std::error::Error + Sync + Send>> {
+    pub(crate) fn from_sql(buf: &[u8]) -> Result<HalfVector, Error> {
         if buf.len() < 4 {
-            return Err("invalid length".into());
+            return Err(Error::Argument("invalid length"));
         }
 
-        let dim = i16::from_be_bytes(buf[0..2].try_into()?).try_into()?;
+        let dim = i16::from_be_bytes(buf[0..2].try_into()?)
+            .try_into()
+            .map_err(|_| Error::Argument("negative dimensions"))?;
+
         let unused = i16::from_be_bytes(buf[2..4].try_into()?);
         if unused != 0 {
-            return Err("expected unused to be 0".into());
+            return Err(Error::Argument("expected unused to be 0"));
         }
 
         if (buf.len() - 4) / 2 != dim || buf.len() % 2 != 0 {
-            return Err("invalid length".into());
+            return Err(Error::Argument("invalid length"));
         }
 
         let mut vec = Vec::with_capacity(dim);
@@ -157,8 +161,10 @@ mod tests {
         let mut buf = Vec::new();
         buf.extend((-1_i16).to_be_bytes());
         buf.extend(0_i16.to_be_bytes());
-        let err = HalfVector::from_sql(&buf).unwrap_err();
-        assert!(err.is::<std::num::TryFromIntError>());
+        assert_eq!(
+            "negative dimensions",
+            HalfVector::from_sql(&buf).unwrap_err().to_string()
+        );
     }
 
     #[test]

@@ -35,7 +35,7 @@ impl Encode<'_, Postgres> for SparseVector {
 impl Decode<'_, Postgres> for SparseVector {
     fn decode(value: PgValueRef<'_>) -> Result<Self, BoxDynError> {
         let buf = <&[u8] as Decode<Postgres>>::decode(value)?;
-        SparseVector::from_sql(buf)
+        Ok(SparseVector::from_sql(buf)?)
     }
 }
 

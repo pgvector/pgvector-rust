@@ -1,3 +1,4 @@
+use std::array::TryFromSliceError;
 use std::error;
 use std::fmt;
 
@@ -14,5 +15,12 @@ impl fmt::Display for Error {
         match *self {
             Error::Argument(err) => f.write_str(err),
         }
+    }
+}
+
+// TODO remove
+impl From<TryFromSliceError> for Error {
+    fn from(_: TryFromSliceError) -> Self {
+        Self::Argument("invalid length")
     }
 }

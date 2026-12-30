@@ -1,3 +1,6 @@
+#[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
+use crate::error::Error;
+
 #[cfg(feature = "diesel")]
 use crate::diesel_ext::bit::BitType;
 
@@ -48,15 +51,17 @@ impl Bit {
     }
 
     #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
-    pub(crate) fn from_sql(buf: &[u8]) -> Result<Bit, Box<dyn std::error::Error + Sync + Send>> {
+    pub(crate) fn from_sql(buf: &[u8]) -> Result<Bit, Error> {
         if buf.len() < 4 {
-            return Err("invalid length".into());
+            return Err(Error::Argument("invalid length"));
         }
 
-        let len = i32::from_be_bytes(buf[0..4].try_into()?).try_into()?;
+        let len = i32::from_be_bytes(buf[0..4].try_into()?)
+            .try_into()
+            .map_err(|_| Error::Argument("negative length"))?;
 
         if buf.len() - 4 != len / 8 + usize::from(len % 8 != 0) {
-            return Err("invalid length".into());
+            return Err(Error::Argument("invalid length"));
         }
 
         let data = buf[4..].to_vec();
