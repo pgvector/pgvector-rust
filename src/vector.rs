@@ -1,6 +1,6 @@
 use std::io::Write;
 
-use crate::error::Error;
+use crate::Error;
 
 #[cfg(feature = "diesel")]
 use crate::diesel_ext::vector::VectorType;
