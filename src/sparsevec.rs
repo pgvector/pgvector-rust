@@ -137,21 +137,21 @@ impl SparseVector {
     }
 
     /// Writes the binary representation of the sparse vector.
-    pub fn write_binary(&self, mut out: impl std::io::Write) -> Result<(), Error> {
+    pub fn write_binary(&self, mut buf: impl std::io::Write) -> Result<(), Error> {
         let dim = self.dim;
         let nnz =
             i32::try_from(self.indices.len()).map_err(|_| Error::Argument("too many elements"))?;
 
-        out.write_all(&dim.to_be_bytes())?;
-        out.write_all(&nnz.to_be_bytes())?;
-        out.write_all(&0_i32.to_be_bytes())?;
+        buf.write_all(&dim.to_be_bytes())?;
+        buf.write_all(&nnz.to_be_bytes())?;
+        buf.write_all(&0_i32.to_be_bytes())?;
 
         for v in &self.indices {
-            out.write_all(&v.to_be_bytes())?;
+            buf.write_all(&v.to_be_bytes())?;
         }
 
         for v in &self.values {
-            out.write_all(&v.to_be_bytes())?;
+            buf.write_all(&v.to_be_bytes())?;
         }
 
         Ok(())

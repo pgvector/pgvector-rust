@@ -69,10 +69,10 @@ impl Bit {
     }
 
     /// Writes the binary representation of the bit string.
-    pub fn write_binary(&self, mut out: impl std::io::Write) -> Result<(), Error> {
+    pub fn write_binary(&self, mut buf: impl std::io::Write) -> Result<(), Error> {
         let len = i32::try_from(self.len).map_err(|_| Error::Argument("too many bits"))?;
-        out.write_all(&len.to_be_bytes())?;
-        out.write_all(&self.data)?;
+        buf.write_all(&len.to_be_bytes())?;
+        buf.write_all(&self.data)?;
         Ok(())
     }
 }

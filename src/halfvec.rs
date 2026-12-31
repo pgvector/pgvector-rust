@@ -70,15 +70,15 @@ impl HalfVector {
     }
 
     /// Writes the binary representation of the half vector.
-    pub fn write_binary(&self, mut out: impl std::io::Write) -> Result<(), Error> {
+    pub fn write_binary(&self, mut buf: impl std::io::Write) -> Result<(), Error> {
         let dim =
             i16::try_from(self.0.len()).map_err(|_| Error::Argument("too many dimensions"))?;
 
-        out.write_all(&dim.to_be_bytes())?;
-        out.write_all(&0_i16.to_be_bytes())?;
+        buf.write_all(&dim.to_be_bytes())?;
+        buf.write_all(&0_i16.to_be_bytes())?;
 
         for v in &self.0 {
-            out.write_all(&v.to_be_bytes())?;
+            buf.write_all(&v.to_be_bytes())?;
         }
 
         Ok(())
