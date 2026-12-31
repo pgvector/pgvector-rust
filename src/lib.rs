@@ -1,4 +1,5 @@
 #![doc = include_str!("../README.md")]
+#![cfg_attr(all(feature = "f16", not(feature = "halfvec")), feature(f16))]
 
 mod bit;
 mod error;
@@ -10,10 +11,10 @@ pub use error::Error;
 pub use sparsevec::SparseVector;
 pub use vector::Vector;
 
-#[cfg(feature = "halfvec")]
+#[cfg(any(feature = "half", feature = "f16"))]
 mod halfvec;
 
-#[cfg(feature = "halfvec")]
+#[cfg(any(feature = "half", feature = "f16"))]
 pub use halfvec::HalfVector;
 
 #[cfg(feature = "postgres")]
@@ -31,7 +32,7 @@ pub mod sql_types {
     pub use super::diesel_ext::sparsevec::SparseVectorType as SparseVector;
     pub use super::diesel_ext::vector::VectorType as Vector;
 
-    #[cfg(feature = "halfvec")]
+    #[cfg(any(feature = "half", feature = "f16"))]
     pub use super::diesel_ext::halfvec::HalfVectorType as HalfVector;
 }
 

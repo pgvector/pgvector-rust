@@ -1,7 +1,9 @@
-use half::f16;
 use std::io::Write;
 
 use crate::Error;
+
+#[cfg(feature = "half")]
+use half::f16;
 
 #[cfg(feature = "diesel")]
 use crate::diesel_ext::halfvec::HalfVectorType;
@@ -24,6 +26,18 @@ impl From<Vec<f16>> for HalfVector {
 impl From<HalfVector> for Vec<f16> {
     fn from(val: HalfVector) -> Self {
         val.0
+    }
+}
+
+#[cfg(all(feature = "f16", not(feature = "halfvec")))]
+pub(crate) trait FromF32 {
+    fn from_f32(x: f32) -> f16;
+}
+
+#[cfg(all(feature = "f16", not(feature = "halfvec")))]
+impl FromF32 for f16 {
+    fn from_f32(x: f32) -> f16 {
+        x as f16
     }
 }
 
@@ -89,6 +103,11 @@ impl HalfVector {
 #[cfg(test)]
 mod tests {
     use crate::HalfVector;
+
+    #[cfg(all(feature = "f16", not(feature = "halfvec")))]
+    use crate::halfvec::FromF32;
+
+    #[cfg(feature = "half")]
     use half::f16;
 
     #[test]

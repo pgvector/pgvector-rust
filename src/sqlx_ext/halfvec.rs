@@ -36,7 +36,6 @@ impl PgHasArrayType for HalfVector {
 #[cfg(test)]
 mod tests {
     use crate::HalfVector;
-    use half::f16;
     use sqlx::Row;
     use sqlx::postgres::PgPoolOptions;
 
@@ -75,10 +74,7 @@ mod tests {
                 .await?;
         let res_vec: HalfVector = row.try_get("embedding").unwrap();
         assert_eq!(vec, res_vec);
-        assert_eq!(
-            vec![f16::from_f32(1.0), f16::from_f32(2.0), f16::from_f32(3.0)],
-            res_vec.to_vec()
-        );
+        assert_eq!(HalfVector::from_f32_slice(&[1.0, 2.0, 3.0]), res_vec);
 
         let empty_vec = HalfVector::from(vec![]);
         let empty_res = sqlx::query("INSERT INTO sqlx_half_items (embedding) VALUES ($1)")
