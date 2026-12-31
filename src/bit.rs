@@ -1,4 +1,3 @@
-#[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
 use crate::error::Error;
 
 #[cfg(feature = "diesel")]
@@ -50,8 +49,8 @@ impl Bit {
         self.data.as_slice()
     }
 
-    #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
-    pub(crate) fn from_binary(buf: &[u8]) -> Result<Bit, Error> {
+    /// Creates a bit string from a binary representation.
+    pub fn from_binary(buf: &[u8]) -> Result<Bit, Error> {
         if buf.len() < 4 {
             return Err(Error::Argument("invalid length"));
         }
@@ -69,8 +68,8 @@ impl Bit {
         Ok(Bit { len, data })
     }
 
-    #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
-    pub(crate) fn write_binary(&self, mut out: impl std::io::Write) -> Result<(), Error> {
+    /// Writes the binary representation of the bit string.
+    pub fn write_binary(&self, mut out: impl std::io::Write) -> Result<(), Error> {
         let len = i32::try_from(self.len).map_err(|_| Error::Argument("too many bits"))?;
         out.write_all(&len.to_be_bytes())?;
         out.write_all(&self.data)?;

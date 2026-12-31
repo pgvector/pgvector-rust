@@ -1,4 +1,3 @@
-#[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
 use crate::error::Error;
 
 #[cfg(feature = "diesel")]
@@ -40,8 +39,8 @@ impl Vector {
         self.0.as_slice()
     }
 
-    #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
-    pub(crate) fn from_binary(buf: &[u8]) -> Result<Vector, Error> {
+    /// Creates a vector from a binary representation.
+    pub fn from_binary(buf: &[u8]) -> Result<Vector, Error> {
         if buf.len() < 4 {
             return Err(Error::Argument("invalid length"));
         }
@@ -67,8 +66,8 @@ impl Vector {
         Ok(Vector(vec))
     }
 
-    #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
-    pub(crate) fn write_binary(&self, mut out: impl std::io::Write) -> Result<(), Error> {
+    /// Writes the binary representation of the vector.
+    pub fn write_binary(&self, mut out: impl std::io::Write) -> Result<(), Error> {
         let dim =
             i16::try_from(self.0.len()).map_err(|_| Error::Argument("too many dimensions"))?;
 

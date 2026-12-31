@@ -96,8 +96,8 @@ impl SparseVector {
         vec
     }
 
-    #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
-    pub(crate) fn from_binary(buf: &[u8]) -> Result<SparseVector, Error> {
+    /// Creates a sparse vector from a binary representation.
+    pub fn from_binary(buf: &[u8]) -> Result<SparseVector, Error> {
         if buf.len() < 12 {
             return Err(Error::Argument("invalid length"));
         }
@@ -136,8 +136,8 @@ impl SparseVector {
         })
     }
 
-    #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
-    pub(crate) fn write_binary(&self, mut out: impl std::io::Write) -> Result<(), Error> {
+    /// Writes the binary representation of the sparse vector.
+    pub fn write_binary(&self, mut out: impl std::io::Write) -> Result<(), Error> {
         let dim = self.dim;
         let nnz =
             i32::try_from(self.indices.len()).map_err(|_| Error::Argument("too many elements"))?;
@@ -157,7 +157,6 @@ impl SparseVector {
         Ok(())
     }
 
-    #[cfg(any(feature = "postgres", feature = "sqlx", feature = "diesel", test))]
     fn validate(dim: i32, indices: &[i32], values: &[f32]) -> Result<(), Error> {
         Self::validate_dim(dim)?;
 

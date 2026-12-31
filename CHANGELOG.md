@@ -1,5 +1,7 @@
 ## 0.5.0 (unreleased)
 
+- Added `from_binary` function to `Vector`, `HalfVector`, `SparseVector`, and `Bit`
+- Added `write_binary` method to `Vector`, `HalfVector`, `SparseVector`, and `Bit`
 - Improved validation for `SparseVector`
 - Changed `from_map` function to return `Result`
 - Updated Rust edition to 2024
