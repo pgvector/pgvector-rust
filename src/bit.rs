@@ -1,4 +1,6 @@
-use crate::error::Error;
+use std::io::Write;
+
+use crate::Error;
 
 #[cfg(feature = "diesel")]
 use crate::diesel_ext::bit::BitType;
@@ -69,7 +71,7 @@ impl Bit {
     }
 
     /// Writes the binary representation of the bit string.
-    pub fn write_binary(&self, mut buf: impl std::io::Write) -> Result<(), Error> {
+    pub fn write_binary<W: Write>(&self, buf: &mut W) -> Result<(), Error> {
         let len = i32::try_from(self.len).map_err(|_| Error::Argument("too many bits"))?;
         buf.write_all(&len.to_be_bytes())?;
         buf.write_all(&self.data)?;

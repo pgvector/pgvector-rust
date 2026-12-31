@@ -1,6 +1,7 @@
 use half::f16;
+use std::io::Write;
 
-use crate::error::Error;
+use crate::Error;
 
 #[cfg(feature = "diesel")]
 use crate::diesel_ext::halfvec::HalfVectorType;
@@ -70,7 +71,7 @@ impl HalfVector {
     }
 
     /// Writes the binary representation of the half vector.
-    pub fn write_binary(&self, mut buf: impl std::io::Write) -> Result<(), Error> {
+    pub fn write_binary<W: Write>(&self, buf: &mut W) -> Result<(), Error> {
         let dim =
             i16::try_from(self.0.len()).map_err(|_| Error::Argument("too many dimensions"))?;
 

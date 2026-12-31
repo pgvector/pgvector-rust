@@ -1,4 +1,6 @@
-use crate::error::Error;
+use std::io::Write;
+
+use crate::Error;
 
 #[cfg(feature = "diesel")]
 use crate::diesel_ext::sparsevec::SparseVectorType;
@@ -137,7 +139,7 @@ impl SparseVector {
     }
 
     /// Writes the binary representation of the sparse vector.
-    pub fn write_binary(&self, mut buf: impl std::io::Write) -> Result<(), Error> {
+    pub fn write_binary<W: Write>(&self, buf: &mut W) -> Result<(), Error> {
         let dim = self.dim;
         let nnz =
             i32::try_from(self.indices.len()).map_err(|_| Error::Argument("too many elements"))?;

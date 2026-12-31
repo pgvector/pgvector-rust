@@ -16,7 +16,7 @@ impl<'a> FromSql<'a> for HalfVector {
 
 impl ToSql for HalfVector {
     fn to_sql(&self, _ty: &Type, w: &mut BytesMut) -> Result<IsNull, Box<dyn Error + Sync + Send>> {
-        self.write_binary(w.writer())?;
+        self.write_binary(&mut w.writer())?;
         Ok(IsNull::No)
     }
 
