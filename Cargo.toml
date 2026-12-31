@@ -30,7 +30,6 @@ serde_json = "1"
 
 [features]
 f16 = []
-half = ["dep:half"]
 halfvec = ["half"]
 postgres = ["dep:postgres-types", "dep:bytes"]
 
