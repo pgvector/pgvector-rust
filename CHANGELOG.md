@@ -1,5 +1,6 @@
 ## 0.5.0 (unreleased)
 
+- Added `f16` feature
 - Added `from_binary` function to `Vector`, `HalfVector`, `SparseVector`, and `Bit`
 - Added `write_binary` method to `Vector`, `HalfVector`, `SparseVector`, and `Bit`
 - Improved validation for `SparseVector`
