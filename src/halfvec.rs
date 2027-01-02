@@ -29,12 +29,12 @@ impl From<HalfVector> for Vec<f16> {
     }
 }
 
-#[cfg(all(feature = "f16", not(feature = "halfvec")))]
+#[cfg(all(feature = "f16", not(feature = "half")))]
 pub(crate) trait FromF32 {
     fn from_f32(x: f32) -> f16;
 }
 
-#[cfg(all(feature = "f16", not(feature = "halfvec")))]
+#[cfg(all(feature = "f16", not(feature = "half")))]
 impl FromF32 for f16 {
     fn from_f32(x: f32) -> f16 {
         x as f16
@@ -104,7 +104,7 @@ impl HalfVector {
 mod tests {
     use crate::HalfVector;
 
-    #[cfg(all(feature = "f16", not(feature = "halfvec")))]
+    #[cfg(all(feature = "f16", not(feature = "half")))]
     use crate::halfvec::FromF32;
 
     #[cfg(feature = "half")]

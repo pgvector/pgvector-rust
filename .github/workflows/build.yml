@@ -28,3 +28,6 @@ jobs:
       - run: cargo +nightly test --features postgres,f16
       - run: cargo +nightly test --features sqlx,f16
       - run: cargo +nightly test --features diesel,f16
+
+      # The optional half dependency can be enabled without the halfvec alias
+      - run: cargo check --features half,f16
