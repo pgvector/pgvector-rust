@@ -1,5 +1,5 @@
 #![doc = include_str!("../README.md")]
-#![cfg_attr(all(feature = "f16", not(feature = "halfvec")), feature(f16))]
+#![cfg_attr(all(feature = "f16", not(feature = "half")), feature(f16))]
 
 mod bit;
 mod error;
