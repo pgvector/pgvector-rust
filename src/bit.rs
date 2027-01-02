@@ -65,7 +65,11 @@ impl Bit {
             return Err(Error::Argument("invalid length"));
         }
 
-        let data = buf[4..].to_vec();
+        let mut data = buf[4..].to_vec();
+        let remaining = len % 8;
+        if remaining != 0 {
+            data[len / 8] &= u8::MAX << (8 - remaining);
+        }
 
         Ok(Bit { len, data })
     }
@@ -109,6 +113,14 @@ mod tests {
         assert_eq!(
             Bit::new(&[true, false, true]),
             Bit::from_binary(&[0, 0, 0, 3, 5 << 5]).unwrap()
+        );
+    }
+
+    #[test]
+    fn test_from_binary_padding() {
+        assert_eq!(
+            Bit::new(&[true, false, true]),
+            Bit::from_binary(&[0, 0, 0, 3, 0b10111111]).unwrap()
         );
     }
 
