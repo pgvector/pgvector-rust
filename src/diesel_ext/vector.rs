@@ -126,6 +126,12 @@ mod tests {
             .load::<Option<f64>>(&mut conn)?;
         assert_eq!(vec![Some(-3.0), Some(-6.0), Some(-4.0), None], distances);
 
+        let scores = items::table
+            .select(items::embedding.max_inner_product(Vector::from(vec![1.0, 1.0, 1.0])) * -2.0)
+            .order(items::id)
+            .load::<Option<f64>>(&mut conn)?;
+        assert_eq!(vec![Some(6.0), Some(12.0), Some(8.0), None], scores);
+
         Ok(())
     }
 }
